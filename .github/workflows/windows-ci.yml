@@ -118,6 +118,11 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke.ps1 -AppDirectory dist -Seconds 20
 
+      # Visits all nine pages through UI Automation, captures the window and the page text.
+      - name: UI smoke (all pages)
+        shell: pwsh
+        run: ./scripts/ui-smoke.ps1 -AppDirectory dist -OutputDirectory artifacts/ui
+
       - name: Collect application logs
         if: always()
         shell: pwsh
@@ -137,4 +142,12 @@ jobs:
         with:
           name: smoke-evidence
           path: smoke-logs/
+          if-no-files-found: warn
+
+      - name: Upload UI evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-evidence
+          path: artifacts/ui/
           if-no-files-found: warn
