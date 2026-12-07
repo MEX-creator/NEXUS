@@ -1,0 +1,116 @@
+<Page
+    x:Class="NEXUS.App.Views.DriversPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NEXUS.App.ViewModels"
+    xmlns:models="using:NEXUS.Core.Models">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="26,22,26,30" Spacing="16">
+            <Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Driver Manager" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Inventory read from Windows, updates offered only by Windows Update. Drivers are never downloaded elsewhere or installed silently."
+                               Style="{StaticResource PageSubtitleStyle}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Content="Check Windows Update" Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.CheckUpdatesCommand}" />
+                    <Button Content="Refresh inventory" Style="{StaticResource QuietButtonStyle}"
+                            Command="{x:Bind ViewModel.RefreshInventoryCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Installed drivers" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.InventorySummary, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                            <TextBox PlaceholderText="Filter devices…" Width="200"
+                                     Text="{x:Bind ViewModel.FilterText, Mode=TwoWay}" />
+                            <ToggleSwitch OnContent="Problems only" OffContent="All devices"
+                                          IsOn="{x:Bind ViewModel.ProblemsOnly, Mode=TwoWay}" MinWidth="0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <ListView Grid.Column="0" ItemsSource="{x:Bind ViewModel.Drivers}"
+                                  SelectedItem="{x:Bind ViewModel.SelectedDriver, Mode=TwoWay}"
+                                  SelectionMode="Single" MaxHeight="430">
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DriverRow">
+                                    <Grid Padding="2,6" ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{x:Bind Device}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DeviceClass}" FontSize="10" Foreground="{StaticResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Version}" Style="{StaticResource MonoValueStyle}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind Status}" FontSize="11" VerticalAlignment="Center"
+                                                   Foreground="{x:Bind Severity, Converter={StaticResource StatusBrush}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+
+                        <StackPanel Grid.Column="1" Spacing="12">
+                            <Border Style="{StaticResource InsetCardStyle}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Device identifiers" Style="{StaticResource MetricLabelStyle}" />
+                                    <TextBlock Text="{x:Bind ViewModel.SelectedDriverDetail, Mode=OneWay}"
+                                               Style="{StaticResource MonoValueStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource InsetCardStyle}">
+                                <StackPanel Spacing="6">
+                                    <TextBlock Text="Windows Update" Style="{StaticResource MetricLabelStyle}" />
+                                    <TextBlock Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                               Foreground="{x:Bind ViewModel.UpdateSeverity, Mode=OneWay, Converter={StaticResource StatusBrush}}" />
+                                    <Button Content="Open Windows Update" Style="{StaticResource QuietButtonStyle}"
+                                            Command="{x:Bind ViewModel.OpenWindowsUpdateCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Updates}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:DriverUpdateInfo">
+                                <Grid Padding="0,4" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Title}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind DeviceClass}" Style="{StaticResource CaptionStyle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" Foreground="{StaticResource DangerBrush}" FontSize="12"
+                       Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

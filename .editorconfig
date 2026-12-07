@@ -1,0 +1,28 @@
+root = true
+
+[*.cs]
+# CA1716: IAppLogger.Error conflicts with a VB keyword. This is a C#-only codebase and
+# "Error" is the idiomatic member name for a logging facade; the rule exists for
+# cross-language consumers that do not apply here.
+dotnet_diagnostic.CA1716.severity = none
+
+# CA1416 (platform compatibility): the whole application is Windows-only by construction and
+# the projects target net10.0-windows, so per-call platform guards would add noise without value.
+dotnet_diagnostic.CA1416.severity = none
+
+# CA2007: ConfigureAwait is used explicitly in library code; this keeps editor hints quiet.
+dotnet_diagnostic.CA2007.severity = none
+
+# Micro-optimisation and API-shape suggestions. The flagged members are internal helpers and
+# public signatures that deliberately expose interfaces (IReadOnlyList) rather than concrete
+# collections, so these stay advisory instead of build noise.
+dotnet_diagnostic.CA1822.severity = suggestion
+dotnet_diagnostic.CA1826.severity = suggestion
+dotnet_diagnostic.CA1859.severity = suggestion
+dotnet_diagnostic.CA1861.severity = suggestion
+
+# MVVMTK0045: recommends C# 13 partial properties for [ObservableProperty] because field-backed
+# properties are not NativeAOT-compatible under CsWinRT. NEXUS is a self-contained, non-AOT WinUI 3
+# application, so the classic field syntax is used deliberately; migrating to partial properties is
+# tracked in ROADMAP.md as an optional cleanup.
+dotnet_diagnostic.MVVMTK0045.severity = none

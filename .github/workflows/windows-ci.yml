@@ -1,0 +1,132 @@
+name: Windows CI
+
+# Builds and tests NEXUS on a clean Windows runner, where no Application Control policy
+# blocks locally built assemblies. UI verification still needs an interactive desktop
+# (see VALIDATION.md); the smoke job records launch behaviour for the record.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (x64)
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Show SDK
+        run: dotnet --info
+
+      - name: Restore
+        run: dotnet restore NEXUS.slnx
+
+      - name: Build (Debug)
+        run: dotnet build NEXUS.slnx -c Debug --no-restore
+
+      - name: Build (Release)
+        run: dotnet build NEXUS.slnx -c Release --no-restore
+
+      # Fails if zero tests execute, so a blocked assembly cannot look green.
+      - name: Test (Debug)
+        shell: pwsh
+        run: ./scripts/validate.ps1 -Configuration Debug
+
+      - name: Test (Release)
+        shell: pwsh
+        run: ./scripts/validate.ps1 -Configuration Release
+
+      - name: Publish app (Release, win-x64)
+        run: dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist
+
+      - name: Record build information
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $info = [ordered]@{
+            ref        = "${{ github.sha }}"
+            runner     = "${{ runner.os }} ${{ runner.arch }}"
+            dotnet     = (dotnet --version)
+            builtAt    = (Get-Date).ToUniversalTime().ToString('o')
+            distFiles  = (Get-ChildItem dist -File).Count
+            distBytes  = ((Get-ChildItem dist -Recurse -File | Measure-Object Length -Sum).Sum)
+          }
+          $info | ConvertTo-Json | Set-Content -Path artifacts/build-info.json
+        continue-on-error: true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: artifacts/
+          if-no-files-found: warn
+
+      - name: Upload application output
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-release-win-x64
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    name: Smoke launch (informational)
+    runs-on: windows-latest
+    needs: build-and-test
+    timeout-minutes: 15
+    # Hosted runners have no interactive desktop, so a WinUI window may not compose.
+    # The job records what happened; it does not gate the build on GUI success.
+    continue-on-error: true
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Download application output
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-release-win-x64
+          path: dist
+
+      - name: Smoke launch
+        shell: pwsh
+        run: ./scripts/smoke.ps1 -AppDirectory dist -Seconds 20
+
+      - name: Collect application logs
+        if: always()
+        shell: pwsh
+        run: |
+          $logDir = Join-Path $env:LOCALAPPDATA 'NEXUS\logs'
+          New-Item -ItemType Directory -Force -Path smoke-logs | Out-Null
+          if (Test-Path $logDir) {
+            Copy-Item -Path (Join-Path $logDir '*') -Destination smoke-logs -Recurse -Force
+            Write-Host "Collected $((Get-ChildItem smoke-logs -File).Count) log file(s)."
+          } else {
+            Write-Host 'No application log directory was created.'
+          }
+
+      - name: Upload smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-evidence
+          path: smoke-logs/
+          if-no-files-found: warn

@@ -1,0 +1,132 @@
+<Page
+    x:Class="NEXUS.App.Views.SettingsPage"
+    x:Name="SettingsRoot"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NEXUS.App.ViewModels">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="26,22,26,30" Spacing="16">
+            <Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="Settings" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Monitoring preferences, storage locations and the current capability status of every module."
+                               Style="{StaticResource PageSubtitleStyle}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Content="Save and restart monitoring" Style="{StaticResource AccentButtonStyle}"
+                            Command="{x:Bind ViewModel.SaveCommand}" />
+                    <Button Content="Restore defaults" Style="{StaticResource QuietButtonStyle}"
+                            Command="{x:Bind ViewModel.ResetDefaultsCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="Monitoring target" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="The host used by the shared latency monitor on every page. Accepts a host name or an IPv4 address."
+                                   Style="{StaticResource CaptionStyle}" />
+                        <TextBox Header="Host" Text="{x:Bind ViewModel.TargetHost, Mode=TwoWay}"
+                                 PlaceholderText="1.1.1.1" />
+                        <NumberBox Header="Port" Value="{x:Bind ViewModel.TargetPort, Mode=TwoWay}"
+                                   Minimum="0" Maximum="65535" SmallChange="1"
+                                   SpinButtonPlacementMode="Compact" />
+                        <TextBlock Text="A port measures a TCP connection to the host, which is the path games use. Set it to 0 to measure ICMP echo instead."
+                                   Style="{StaticResource CaptionStyle}" />
+                        <NumberBox Header="Sample interval (seconds)" Value="{x:Bind ViewModel.IntervalSeconds, Mode=TwoWay}"
+                                   Minimum="1" Maximum="30" SmallChange="1"
+                                   SpinButtonPlacementMode="Compact" />
+                        <NumberBox Header="History window (samples)" Value="{x:Bind ViewModel.HistoryWindow, Mode=TwoWay}"
+                                   Minimum="20" Maximum="600" SmallChange="20"
+                                   SpinButtonPlacementMode="Compact" />
+                        <TextBlock Text="The history window limits how many recent samples feed the jitter, loss and quality calculations. It is applied when monitoring restarts."
+                                   Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="14">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Application behaviour" Style="{StaticResource SectionTitleStyle}" />
+                            <ToggleSwitch Header="Start minimised" IsOn="{x:Bind ViewModel.StartMinimized, Mode=TwoWay}"
+                                          OnContent="On" OffContent="Off" MinWidth="0" />
+                            <TextBlock Text="The window is created and then sent to the taskbar instead of taking focus."
+                                       Style="{StaticResource CaptionStyle}" />
+                            <ToggleSwitch Header="Include locations that need administrator rights"
+                                          IsOn="{x:Bind ViewModel.IncludeElevatedCleanup, Mode=TwoWay}"
+                                          OnContent="On" OffContent="Off" MinWidth="0" />
+                            <TextBlock Text="When off, the Windows temporary and Windows Update download folders are listed as skipped instead of appearing as items that cannot be removed with a standard user token."
+                                       Style="{StaticResource CaptionStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="Storage" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="Data directory" Style="{StaticResource MetricLabelStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.DataDirectory}" Style="{StaticResource MonoValueStyle}"
+                                       IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                            <TextBlock Text="Log directory" Style="{StaticResource MetricLabelStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.LogDirectory}" Style="{StaticResource MonoValueStyle}"
+                                       IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                            <TextBlock Text="Database" Style="{StaticResource MetricLabelStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.DatabasePath}" Style="{StaticResource MonoValueStyle}"
+                                       IsTextSelectionEnabled="True" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="Open data folder" Style="{StaticResource QuietButtonStyle}"
+                                        Command="{x:Bind ViewModel.OpenDataFolderCommand}" />
+                                <Button Content="Open log folder" Style="{StaticResource QuietButtonStyle}"
+                                        Command="{x:Bind ViewModel.OpenLogFolderCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Capability status" Style="{StaticResource SectionTitleStyle}" />
+                    <TextBlock Text="What this build actually does. Anything marked blocked is not implemented, and the reason is stated instead of being hidden behind a placeholder control."
+                               Style="{StaticResource CaptionStyle}" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.FeatureStatus}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FeatureStatusRow">
+                                <Grid Padding="0,6" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="190" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Area}" FontSize="12" Foreground="{StaticResource TextPrimaryBrush}"
+                                               TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Status}" FontSize="12"
+                                               Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Note}" FontSize="11"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <StackPanel Spacing="6">
+                <TextBlock Text="{x:Bind ViewModel.PrivilegeText}" Style="{StaticResource CaptionStyle}" />
+                <TextBlock Text="{x:Bind ViewModel.VersionText}" Style="{StaticResource MonoValueStyle}" />
+            </StackPanel>
+
+            <ProgressBar IsIndeterminate="True"
+                         Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" Foreground="{StaticResource DangerBrush}" FontSize="12"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

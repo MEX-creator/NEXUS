@@ -1,0 +1,95 @@
+<Window
+    x:Class="NEXUS.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="NEXUS">
+
+    <Grid x:Name="RootLayout" Background="{StaticResource AppBackgroundBrush}" Loaded="OnRootLoaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="46" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Custom title bar -->
+        <Grid
+            x:Name="AppTitleBar"
+            Grid.Row="0"
+            Padding="18,0,150,0"
+            Background="Transparent">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="12">
+                <Border
+                    Width="18"
+                    Height="18"
+                    CornerRadius="4"
+                    Background="{StaticResource AccentGradientBrush}" />
+                <TextBlock
+                    Text="NEXUS"
+                    FontFamily="{StaticResource DisplayFont}"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    CharacterSpacing="220"
+                    Foreground="{StaticResource TextPrimaryBrush}" />
+                <Border Width="1" Height="14" Background="{StaticResource HairlineBrush}" />
+                <TextBlock
+                    Text="Gaming · Network · System"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    Foreground="{StaticResource TextTertiaryBrush}" />
+            </StackPanel>
+
+            <TextBlock
+                x:Name="PrivilegeLabel"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                FontSize="11"
+                Foreground="{StaticResource TextTertiaryBrush}" />
+        </Grid>
+
+        <NavigationView
+            x:Name="Nav"
+            Grid.Row="1"
+            Background="Transparent"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            PaneDisplayMode="Left"
+            OpenPaneLength="224"
+            CompactModeThresholdWidth="640"
+            SelectionChanged="OnNavigationSelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Dashboard" Tag="dashboard">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE80F;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Network Booster" Tag="network">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE774;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Gaming Center" Tag="gaming">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7FC;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="System Optimizer" Tag="optimizer">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D9;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Hardware Monitor" Tag="hardware">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Driver Manager" Tag="drivers">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F8;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Uninstaller" Tag="uninstaller">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE74D;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Security Center" Tag="security">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE72E;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Settings" Tag="settings">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Frame x:Name="ContentFrame" IsNavigationStackEnabled="False" />
+        </NavigationView>
+    </Grid>
+</Window>

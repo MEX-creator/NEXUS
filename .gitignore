@@ -1,0 +1,26 @@
+## Local toolchain (project-scoped SDK, no system install)
+.dotnet/
+.tooling/
+
+## Build output
+[Bb]in/
+[Oo]bj/
+
+## Publish output and validation artifacts (large, regenerated)
+dist/
+artifacts/
+*.user
+*.suo
+.vs/
+*.binlog
+
+## Local data created at runtime
+data/
+*.db
+*.db-shm
+*.db-wal
+logs/
+
+## Misc
+.DS_Store
+Thumbs.db

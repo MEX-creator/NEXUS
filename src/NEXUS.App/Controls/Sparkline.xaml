@@ -1,0 +1,17 @@
+<UserControl
+    x:Class="NEXUS.App.Controls.Sparkline"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    IsTabStop="False"
+    MinHeight="48">
+    <Grid x:Name="Root">
+        <Canvas x:Name="PlotCanvas" />
+        <TextBlock
+            x:Name="EmptyLabel"
+            Text="Collecting data…"
+            FontSize="12"
+            Foreground="{StaticResource TextTertiaryBrush}"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center" />
+    </Grid>
+</UserControl>

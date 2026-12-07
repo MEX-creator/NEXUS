@@ -1,0 +1,19 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/NEXUS.Core/NEXUS.Core.csproj" />
+    <Project Path="src/NEXUS.Infrastructure/NEXUS.Infrastructure.csproj" />
+    <Project Path="src/NEXUS.Windows/NEXUS.Windows.csproj" />
+    <Project Path="src/NEXUS.Network/NEXUS.Network.csproj" />
+    <Project Path="src/NEXUS.Gaming/NEXUS.Gaming.csproj" />
+    <Project Path="src/NEXUS.Security/NEXUS.Security.csproj" />
+    <Project Path="src/NEXUS.App/NEXUS.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/NEXUS.Tests/NEXUS.Tests.csproj" />
+  </Folder>
+</Solution>

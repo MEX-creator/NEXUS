@@ -1,0 +1,178 @@
+<Page
+    x:Class="NEXUS.App.Views.OptimizerPage"
+    x:Name="OptimizerRoot"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:NEXUS.App.ViewModels"
+    xmlns:models="using:NEXUS.Core.Models">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Padding="26,22,26,30" Spacing="16">
+            <Grid>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="System Optimizer" Style="{StaticResource PageTitleStyle}" />
+                    <TextBlock Text="Preview, choose and confirm. Cleanup only touches known cache locations and sends everything to the Recycle Bin."
+                               Style="{StaticResource PageSubtitleStyle}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top">
+                    <Button Content="Scan" Style="{StaticResource AccentButtonStyle}" Command="{x:Bind ViewModel.ScanCommand}" />
+                    <Button Content="Refresh" Style="{StaticResource QuietButtonStyle}" Command="{x:Bind ViewModel.RefreshCommand}" />
+                </StackPanel>
+            </Grid>
+
+            <TextBlock Text="{x:Bind ViewModel.PrivilegeText}" Style="{StaticResource CaptionStyle}" />
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="10">
+                    <Grid>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="Cleanup preview" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.CleanupSummary, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                            <Button Content="Select all removable" Style="{StaticResource QuietButtonStyle}"
+                                    Command="{x:Bind ViewModel.SelectAllRemovableCommand}" />
+                            <Button Content="Clear" Style="{StaticResource QuietButtonStyle}" Command="{x:Bind ViewModel.SelectNoneCommand}" />
+                            <Button Content="Move selected to Recycle Bin" Style="{StaticResource QuietButtonStyle}"
+                                    Command="{x:Bind ViewModel.DeleteSelectedCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ListView ItemsSource="{x:Bind ViewModel.CleanupItems}" SelectionMode="None" MaxHeight="330">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:CleanupRow">
+                                <Grid Padding="2,6" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" />
+                                    <StackPanel Grid.Column="1" Spacing="1">
+                                        <TextBlock Text="{x:Bind Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{x:Bind Path}" Style="{StaticResource MonoValueStyle}" FontSize="10"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Detail}" FontSize="11" VerticalAlignment="Center"
+                                               Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="3" Text="{x:Bind SizeText}" FontSize="12" VerticalAlignment="Center"
+                                               MinWidth="70" TextAlignment="Right" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <TextBlock Text="No scan has produced items yet. Run Scan to preview what can be removed."
+                               Style="{StaticResource CaptionStyle}"
+                               Visibility="{x:Bind ViewModel.CleanupItems.Count, Mode=OneWay, Converter={StaticResource CountZeroToVisible}}" />
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Text="Startup applications" Style="{StaticResource SectionTitleStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.StartupSummary, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+                        <TextBlock Text="Disabling backs up the original value so it can be restored. Machine-wide entries need administrator rights."
+                                   Style="{StaticResource CaptionStyle}" />
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.StartupEntries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StartupRow">
+                                    <Grid Padding="0,5" ColumnSpacing="10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="1">
+                                            <TextBlock Text="{x:Bind Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind SourceText}" FontSize="10" Foreground="{StaticResource TextTertiaryBrush}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="{x:Bind ToggleLabel}" FontSize="11" Padding="10,4"
+                                                Style="{StaticResource QuietButtonStyle}"
+                                                IsEnabled="{x:Bind CanToggle}"
+                                                Command="{Binding DataContext.ToggleStartupCommand, ElementName=OptimizerRoot}"
+                                                CommandParameter="{x:Bind}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="14">
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Recycle Bin" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.RecycleBinText, Mode=OneWay}" FontSize="13" />
+                            <Button Content="Empty Recycle Bin" Style="{StaticResource QuietButtonStyle}"
+                                    Command="{x:Bind ViewModel.EmptyRecycleBinCommand}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Background applications" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="Largest non-critical processes by working set. Nothing is closed without your confirmation."
+                                       Style="{StaticResource CaptionStyle}" />
+                            <ItemsControl ItemsSource="{x:Bind ViewModel.Processes}" MaxHeight="260">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ProcessSnapshot">
+                                        <Grid Padding="0,4" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{x:Bind Name}" FontSize="11" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{x:Bind ProcessId}" FontSize="10"
+                                                       Foreground="{StaticResource TextTertiaryBrush}" VerticalAlignment="Center" />
+                                            <Button Grid.Column="2" Content="Close" FontSize="10" Padding="8,3"
+                                                    Style="{StaticResource QuietButtonStyle}"
+                                                    IsEnabled="{x:Bind CanTerminate}"
+                                                    Command="{Binding DataContext.CloseProcessCommand, ElementName=OptimizerRoot}"
+                                                    CommandParameter="{x:Bind}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Text="Operation history" Style="{StaticResource SectionTitleStyle}" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.History}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:OperationLogEntry">
+                                <Grid Padding="0,3" ColumnSpacing="10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{x:Bind Timestamp, Converter={StaticResource LocalTime}}" FontSize="10" Foreground="{StaticResource TextTertiaryBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{x:Bind Action}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Detail}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <ProgressBar IsIndeterminate="True" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Style="{StaticResource CaptionStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}" Foreground="{StaticResource DangerBrush}" FontSize="12"
+                       TextWrapping="Wrap"
+                       Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

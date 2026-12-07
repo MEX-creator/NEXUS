@@ -1,0 +1,131 @@
+# Changelog
+
+All notable changes to NEXUS. The project follows a simple phase-based history; versions before
+1.0 are development snapshots.
+
+## [0.1.0] — unreleased, **frozen for independent validation on 2026-12-07**
+
+Feature development stopped at this point. Validation artifacts: `dist/` (Release publish, 448
+files, 220 MB), `artifacts/NEXUS-0.1.0-source-frozen-2026-12-07.zip` (source snapshot, 130 files),
+`artifacts/test-run.log` and `artifacts/publish.log`.
+
+### Validation harness
+* `scripts/validate.ps1` — runs the suite, parses the TRX file and **fails when zero tests execute**,
+  because `dotnet test` exits 0 while skipping a blocked assembly.
+* `scripts/smoke.ps1` — launches the published app, records liveness, window title and handle, exit
+  code, database creation and the log tail; never deletes `%LOCALAPPDATA%\NEXUS`.
+* `.github/workflows/windows-ci.yml` — clean-runner builds (Debug and Release), both test
+  configurations through the harness, Release publish and an informational smoke launch.
+* `VALIDATION.md` — runbook, per-page checklist, scripts for the five newly fixed defects, result
+  table and the five report categories.
+
+### Added
+
+**Core**
+* Domain models for monitoring, network, maintenance, software, drivers, security, gaming and
+  settings.
+* Pure decision logic: `LinkQuality.FromSamples`, `RouteComparison.Create` (thresholds: 3 ms,
+  8 %, 8 samples), `CleanupPolicy.Validate`, `AppSettings.Normalize`.
+* `Display` formatting helpers and the published `ProbeCatalog` measurement endpoints.
+* 19 service interfaces.
+
+**Infrastructure**
+* Project-local paths under `%LOCALAPPDATA%\NEXUS`, rolling file logger, privilege detection.
+* SQLite database with `PRAGMA user_version` migrations (schema version 1, nine tables) and
+  settings, history and profile stores. No EF Core.
+
+**Windows**
+* Hardware monitor: performance counters with WMI fallback, GPU Engine utilisation, volumes,
+  physical disks, adapters.
+* Cleanup: 11 explicit locations, per-item blocking reasons, Recycle Bin removal, protected-root
+  refusal, administrator locations skipped unless enabled.
+* Startup manager with reversible backups; process service; Recycle Bin service.
+* Software inventory across three registry views; uninstaller with evidence-based leftovers.
+* Driver inventory and driver-only Windows Update query.
+
+**Network**
+* ICMP/TCP/UDP/DNS diagnostics, gateway and public IP discovery.
+* Bounded latency monitor with persistence and a runtime-configurable window.
+* Interleaved direct/relay route comparison.
+
+**Gaming**
+* VDF parser, Steam library and manifest discovery, manual entries, process-based session tracking.
+
+**Security**
+* Read-only audit: Defender, firewall, update history, UAC, SmartScreen, startup review, privacy.
+
+**Application**
+* WinUI 3 shell: custom title bar, `NavigationView`, nine pages (Dashboard, Network Booster, Gaming
+  Center, System Optimizer, Hardware Monitor, Driver Manager, Uninstaller, Security Center,
+  Settings), dark graphite/navy/cyan design system, `Sparkline` control, converters.
+* Dependency-injection composition root with singleton view models.
+* `TelemetryService` providing one shared hardware loop and one shared latency monitor.
+* Settings now drive the latency window, start-minimised behaviour and whether administrator-only
+  cleanup locations are enumerated.
+
+**Tests**
+* 58 test methods across eight files covering link quality, route comparison, cleanup policy,
+  command-line parsing, the VDF parser, database migrations and persistence, monitoring-target
+  derivation, and Windows integration.
+
+**Documentation**
+* README, ARCHITECTURE, ROADMAP, BUILD, TESTING, SECURITY, THIRD-PARTY-NOTICES, CHANGELOG.
+
+### Fixed during development
+
+* XAML markup pass 2 failed with an unlocalisable `WMC9999` error: the underlying cause was always a
+  C# compile error in the same pass (no local assembly for pass 2), plus `x:Bind` constructs that are
+  not supported (`TargetNullValue`, `UpdateSourceTrigger`, `x:Bind` inside `<Run>`).
+* A command binding referenced `RunCommandAsyncCommand`; the toolkit strips the `Async` suffix, so the
+  generated name is `RunCommandCommand`. The method and binding were renamed to
+  `RefreshInventoryAsync` / `RefreshInventoryCommand`.
+* `AppWindow.Minimize()` does not exist; minimising now goes through `OverlappedPresenter`.
+* Solution file rebuilt: it listed a deleted project (`NEXUS.System.csproj`) and had no `x64`
+  platform, so `dotnet build NEXUS.slnx` failed on configuration resolution.
+* Assembly name could not be `NEXUS.System` (namespace collisions); the project is `NEXUS.Windows`.
+
+### Fixed during phase 10 validation (static audit, no runtime)
+
+* **The monitoring port did nothing.** `PrimaryTargetPort` was saved and shown in Settings, but the
+  shared monitor always built an ICMP probe with no port. `AppSettings.ToPrimaryTarget()` now derives
+  the probe from the settings — a configured port measures a TCP connection, port `0` selects ICMP —
+  and the Settings page states this. The interval box also allowed 60 s while normalisation clamped
+  to 30 s; the UI now matches the clamp.
+* **All-users startup shortcuts were restored to the wrong account.** Disabling a shortcut in the
+  all-users Startup folder and re-enabling it moved it into the current user's folder. Restoration
+  now targets the folder the entry came from, and the disabled entry reports that it needs elevation.
+* **Multi-GPU systems showed one aggregate utilisation twice.** The single Windows GPU Engine figure
+  was attached to every adapter as if measured per GPU. Only the primary adapter carries it; the
+  others explain that Windows does not expose per-adapter utilisation.
+* **Privacy links all pointed at location settings.** Microphone and camera rows opened the location
+  page. Each capability now links to its own page, and the UAC finding opens
+  `UserAccountControlSettings.exe` instead of the privacy page.
+* **A dialog could hang if the window did not exist yet.** `UiDispatcher.Post` dropped the work
+  silently while `DialogService` awaited a task that could then never complete. `Post` now reports
+  whether it queued, and dialogs resolve as declined/cancelled instead of blocking.
+* **The Dashboard's "Active game" tile was a constant.** It now follows game-session start and
+  completion events instead of always reading "No active session".
+* **Network page inconsistencies.** The page had no status line (every other page has one) and its
+  Start/Stop buttons were always enabled. Both are fixed; the buttons also block double submission.
+* **Test quality.** `CleanupPolicyTests.TraversalCannotEscapeIntoProtectedLocations` carried
+  `[InlineData]` values it never asserted; it now checks that the exact protected file is refused when
+  its own parent is the declared cleanup root. Added `PrimaryTargetTests` (4 methods) for the new
+  target derivation.
+* **Success messages were erased before they could be seen.** `ViewModelBase.RunAsync` set the progress text, ran the operation, then cleared `StatusMessage` unconditionally — so every outcome a page reported ("Recycle Bin emptied.", "Scan finished in 0.4 s.", "Settings saved…") vanished. It now clears only the placeholder.
+* **Closing a process did not refresh the list.** The handler called the refresh helper inside `RunAsync`, whose `IsBusy` guard makes a nested call return immediately, leaving the list stale until a manual refresh. The refresh now runs after the operation.
+* **Disk health was always green.** The hardware page bound the health text to `SuccessBrush` regardless of the reported status, so a failing disk looked healthy. The colour now derives from the status.
+* Added an empty state to the Graphics card for machines where Windows reports no adapter, and disposed a registry handle the security audit left open.
+* Removed two injected loggers (`DashboardViewModel`, `OptimizerViewModel`) that were never used, and two unused `System.Management` package references (`NEXUS.Gaming`, `NEXUS.Security` — WMI is only used by `NEXUS.Windows`).
+* Documentation corrections: the architecture document listed model types that do not exist (`CpuSnapshot`, `ProbeResult`, `LinkVerdict`), claimed `LinkQuality` classifies samples (it does not; `RouteComparison` does), described a jitter threshold the comparison does not use, and counted 17 interfaces where there are 19.
+
+### Known limitations
+
+* **Not run on this machine.** Smart App Control blocks loading the unsigned application and test
+  assemblies (`0x800711C7`, code-integrity policy `{0283ac0f-fff1-49ae-ada1-8a933130cad6}`), so no UI
+  behaviour and no test result has been observed here — not even in phase 10. Signing a build with a
+  self-signed certificate did not reliably change the outcome, and no security setting was altered to
+  work around it. See [TESTING.md](TESTING.md).
+* Relay acceleration, temperature sensors, driver installation/backup and FPS measurement are
+  blocked by design; see [ROADMAP.md](ROADMAP.md).
+* `CommunityToolkit` warning MVVMTK0045 (partial properties for NativeAOT) is suppressed in
+  `.editorconfig` with the rationale that NEXUS is not an AOT application.
