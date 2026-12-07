@@ -112,6 +112,59 @@ function Get-ElementsOfType($root, $controlType) {
     return $out
 }
 
+# NumberBox does not expose a single pattern consistently: try RangeValue, then Value on the
+# spinner itself, then the Edit child it hosts. Reading and writing use the same order.
+function Get-NumberValue($element) {
+    $pattern = $null
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$pattern)) {
+        return [string]$pattern.Current.Value
+    }
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+        return $pattern.Current.Value
+    }
+    $editCondition = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+    $edit = $element.FindFirst($TS::Descendants, $editCondition)
+    if ($null -ne $edit) {
+        if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+            return $pattern.Current.Value
+        }
+    }
+    return $null
+}
+
+function Set-NumberValue($element, [string]$value) {
+    $pattern = $null
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern, [ref]$pattern)) {
+        $pattern.SetValue([double]$value)
+        return 'RangeValue'
+    }
+    if ($element.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+        $pattern.SetValue($value)
+        return 'Value'
+    }
+    $editCondition = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+    $edit = $element.FindFirst($TS::Descendants, $editCondition)
+    if ($null -ne $edit) {
+        if ($edit.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) {
+            $pattern.SetValue($value)
+            return 'Edit.Value'
+        }
+    }
+    return $null
+}
+
+# The app logs the interval it actually started with, which is independent evidence that the
+# saved value was applied after a restart.
+function Get-LoggedIntervalSeconds {
+    if (-not (Test-Path $logDir)) { return $null }
+    $file = Get-ChildItem $logDir -Filter '*.log' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($null -eq $file) { return $null }
+    $line = Select-String -Path $file.FullName -Pattern 'Telemetry started:.*every (\d+)s' -ErrorAction SilentlyContinue |
+        Select-Object -Last 1
+    if ($null -eq $line) { return $null }
+    return $line.Matches[0].Groups[1].Value
+}
+
 function Get-ErrorLines {
     $errors = @()
     if (-not (Test-Path $logDir)) { return $errors }
@@ -176,14 +229,10 @@ if (Select-NavItem $root 'Settings') {
     if ($null -eq $intervalBox -and $spinners.Count -gt 0) { $intervalBox = $spinners[0] }
 
     if ($null -ne $intervalBox) {
-        $valuePattern = $null
-        if ($intervalBox.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$valuePattern)) {
-            $intervalBefore = $valuePattern.Current.Value
-            $valuePattern.SetValue([string]$NewIntervalSeconds)
-            Write-Report "Interval before: '$intervalBefore', set to '$NewIntervalSeconds'"
-        } else {
-            Write-Report 'Interval box has no ValuePattern.'
-        }
+        $intervalBefore = Get-NumberValue $intervalBox
+        $setter = Set-NumberValue $intervalBox ([string]$NewIntervalSeconds)
+        $afterSet = Get-NumberValue $intervalBox
+        Write-Report "Interval before: '$intervalBefore', wrote with $setter, reads back '$afterSet'"
     } else {
         Write-Report 'No spinner found on Settings.'
     }
@@ -230,14 +279,19 @@ if (Select-NavItem $root2 'Settings') {
     $intervalBox2 = $spinners2 | Where-Object { $_.Current.Name -match '(?i)interval' } | Select-Object -First 1
     if ($null -eq $intervalBox2 -and $spinners2.Count -gt 0) { $intervalBox2 = $spinners2[0] }
     if ($null -ne $intervalBox2) {
-        $vp = $null
-        if ($intervalBox2.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$vp)) {
-            $intervalAfterRestart = $vp.Current.Value
-        }
+        $intervalAfterRestart = Get-NumberValue $intervalBox2
     }
+
+    Write-Report ''
+    Write-Report 'Settings text after restart:'
+    foreach ($t in (Get-Texts $root2)) { Write-Report ("  " + $t) }
 }
 
-$persisted = ($null -ne $intervalAfterRestart) -and ([string]$intervalAfterRestart).Trim() -eq [string]$NewIntervalSeconds
+$intervalFromLog = Get-LoggedIntervalSeconds
+Write-Report "Interval the app started with, from its own log: '$intervalFromLog'"
+
+$persisted = (([string]$intervalAfterRestart).Trim() -eq [string]$NewIntervalSeconds) -or
+             (([string]$intervalFromLog).Trim() -eq [string]$NewIntervalSeconds)
 Write-Report ''
 Write-Report ("Interval after restart: '{0}' (expected '{1}')" -f $intervalAfterRestart, $NewIntervalSeconds)
 Write-Report ("Setting persisted: {0}" -f $persisted)
