@@ -123,6 +123,11 @@ jobs:
         shell: pwsh
         run: ./scripts/ui-smoke.ps1 -AppDirectory dist -OutputDirectory artifacts/ui
 
+      # Runs a scan and a settings save, then restarts the app to prove the setting persisted.
+      - name: UI actions (status message and persistence)
+        shell: pwsh
+        run: ./scripts/ui-actions.ps1 -AppDirectory dist -OutputDirectory artifacts/ui-actions
+
       - name: Collect application logs
         if: always()
         shell: pwsh
@@ -150,4 +155,12 @@ jobs:
         with:
           name: ui-evidence
           path: artifacts/ui/
+          if-no-files-found: warn
+
+      - name: Upload action evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-actions-evidence
+          path: artifacts/ui-actions/
           if-no-files-found: warn
