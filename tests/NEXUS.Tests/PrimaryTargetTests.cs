@@ -33,7 +33,11 @@ public class PrimaryTargetTests
     public void OutOfRangePortIsClampedIntoTheUsableRange()
     {
         Assert.Equal(65535, new AppSettings("1.1.1.1", 90000, 2, 60, false, false).ToPrimaryTarget().Port);
-        Assert.Equal(0, new AppSettings("1.1.1.1", -5, 2, 60, false, false).ToPrimaryTarget().Port);
+
+        // A negative port clamps to 0, and 0 means ICMP, so the target carries no port at all.
+        var icmp = new AppSettings("1.1.1.1", -5, 2, 60, false, false).ToPrimaryTarget();
+        Assert.Null(icmp.Port);
+        Assert.Equal(ProbeTransport.Icmp, icmp.Transport);
     }
 
     [Fact]

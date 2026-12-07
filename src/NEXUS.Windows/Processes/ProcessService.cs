@@ -50,6 +50,14 @@ public sealed class ProcessService : IProcessService
                 foreach (var process in processes)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+
+                    // PID 0 is the Idle pseudo-process: no executable, no window, cannot be closed.
+                    // Listing it would put a row in the manager that can never do anything.
+                    if (process.Id == 0)
+                    {
+                        continue;
+                    }
+
                     try
                     {
                         var name = process.ProcessName;

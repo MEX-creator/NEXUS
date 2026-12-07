@@ -82,7 +82,11 @@ public class DatabaseTests
         Assert.Single(operations);
         Assert.Equal(OperationOutcome.Success, operations[0].Outcome);
 
-        var session = new GameSession(0, "steam:1", "Game", DateTimeOffset.UtcNow.AddMinutes(-30), DateTimeOffset.UtcNow, 12.5, 1024);
+        // One timestamp for both ends: two UtcNow calls differ by microseconds, which the stored
+        // round-trip preserves exactly (the previous version of this test compared 30 min against
+        // 30 min + the gap between two clock reads).
+        var endedAt = DateTimeOffset.UtcNow;
+        var session = new GameSession(0, "steam:1", "Game", endedAt.AddMinutes(-30), endedAt, 12.5, 1024);
         var id = await store.RecordSessionAsync(session);
         Assert.True(id > 0);
 
