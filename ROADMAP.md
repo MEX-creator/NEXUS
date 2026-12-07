@@ -1,7 +1,9 @@
 # Roadmap
 
-> **Status: feature development is frozen at 0.1.0.** No new features are started until
-> independent validation is complete. The validation runbook, the per-defect checks and the report
+> **Status: 0.1.0 is packaged for personal use and awaiting runtime validation.** The portable
+> package and install guide exist (`artifacts/NEXUS-0.1.0-portable-win-x64.zip`, [INSTALL.md](INSTALL.md));
+> the module list below is complete, but the only thing that can block release is the execution
+> environment, described in [VALIDATION.md](VALIDATION.md). The validation runbook, the per-defect checks and the report
 > template are in [VALIDATION.md](VALIDATION.md); everything below describes what exists in the
 > frozen build, not a plan to extend it. and capability status
 

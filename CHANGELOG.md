@@ -9,6 +9,12 @@ Feature development stopped at this point. Validation artifacts: `dist/` (Releas
 files, 220 MB), `artifacts/NEXUS-0.1.0-source-frozen-2026-12-07.zip` (source snapshot, 130 files),
 `artifacts/test-run.log` and `artifacts/publish.log`.
 
+### Personal-use packaging and completion
+* `scripts/package-portable.ps1` — builds the portable zip from the publish output, strips debug symbols, verifies the eight runtime essentials (`NEXUS.App.exe`, both bootstrap/runtime DLLs, SQLite, `Microsoft.UI.Xaml.dll`, …), writes `PACKAGE-INFO.txt` and prints the SHA-256. Result: 530 files, 85.3 MB compressed, 218 MB unpacked.
+* `INSTALL.md` — portable install, first-run data locations, features that need administrator rights, Smart App Control behaviour, updating, removal and troubleshooting.
+* Drivers page: the Windows Update list now shows an explicit empty state after a successful scan that offered nothing. The flag is only set after a successful scan, so the message never appears before the first query.
+* Removed `src/NEXUS.Windows/NEXUS.System.csproj`, a stray duplicate project file left over from the rename that was not part of the solution.
+
 ### Validation harness
 * `scripts/validate.ps1` — runs the suite, parses the TRX file and **fails when zero tests execute**,
   because `dotnet test` exits 0 while skipping a blocked assembly.

@@ -60,6 +60,12 @@ dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist
 ./dist/NEXUS.App.exe
 ```
 
+> **Current state: not yet run.** The source is pushed to the private repository
+> `MEX-creator/NEXUS`, so Environment B is one approval away: the `gh` token authenticates with
+> `repo` scope but not `workflow` scope, and GitHub refuses any push that adds a workflow file
+> without it. Run `gh auth refresh -h github.com -s workflow`, then push and the workflow starts.
+> Environment A (a VM) needs no approval at all.
+
 `validate.ps1` prints `Executed / Passed / Failed / Skipped` and writes
 `artifacts/test-results/nexus-Release.trx`. **Record those four numbers verbatim** in the report;
 do not summarise them as "tests pass".

@@ -37,6 +37,9 @@ public sealed partial class DriversViewModel : ViewModelBase
     [ObservableProperty] private string _selectedDriverDetail = "Select a device to see its identifiers.";
     [ObservableProperty] private DriverRow? _selectedDriver;
 
+    /// <summary>True only after a successful scan that offered nothing, so the empty state is never shown before the first query.</summary>
+    [ObservableProperty] private bool _showUpdatesEmptyState;
+
     public ObservableCollection<DriverRow> Drivers { get; } = [];
 
     public ObservableCollection<DriverUpdateInfo> Updates { get; } = [];
@@ -128,16 +131,19 @@ public sealed partial class DriversViewModel : ViewModelBase
             {
                 UpdateStatus = scan.Error ?? "Windows Update could not be queried.";
                 UpdateSeverity = "Attention";
+                ShowUpdatesEmptyState = false;
             }
             else if (scan.Updates.Count == 0)
             {
                 UpdateStatus = "No driver-class updates are offered by Windows Update for this PC.";
                 UpdateSeverity = "Ok";
+                ShowUpdatesEmptyState = true;
             }
             else
             {
                 UpdateStatus = $"{scan.Updates.Count} driver update(s) are offered by Windows Update. Install them through Windows Update — NEXUS does not download or install drivers.";
                 UpdateSeverity = "Recommendation";
+                ShowUpdatesEmptyState = false;
             }
 
             await _history.RecordOperationAsync(

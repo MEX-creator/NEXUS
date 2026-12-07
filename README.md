@@ -17,7 +17,8 @@ or a kernel driver are either implemented read-only or reported as blocked in th
 | Unit and integration tests | **Written (58 test methods), never executed** — see limitation below |
 | Application launch and UI | **Blocked by the machine, not by the code** — never rendered here |
 | Phase 10 validation | Static audit of every project, page, view model, service and test; **14 defects fixed** (listed in [CHANGELOG.md](CHANGELOG.md)); runtime behaviour still unverified |
-| Independent validation | **Feature development is frozen at 0.1.0.** Runbook, per-defect scripts and report template in [VALIDATION.md](VALIDATION.md); a clean Release build and a frozen source snapshot exist in `dist/` and `artifacts/`; **the run itself has not happened yet** |
+| Independent validation | Runbook, per-defect scripts and report template in [VALIDATION.md](VALIDATION.md); source backed up to the private repository `MEX-creator/NEXUS`; **the test run itself has not happened yet** — see the blocker below |
+| Personal-use package | `artifacts/NEXUS-0.1.0-portable-win-x64.zip` (85 MB, 530 runtime files, SHA-256 in the packaging output); install, first run, removal and admin-rights notes in [INSTALL.md](INSTALL.md) |
 
 ### Environment limitation (important)
 

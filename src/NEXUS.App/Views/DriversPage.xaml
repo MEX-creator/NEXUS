@@ -104,6 +104,9 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <TextBlock Text="No driver updates were offered. This list only shows what Windows Update provides — NEXUS does not download or install drivers."
+                               Style="{StaticResource CaptionStyle}" TextWrapping="Wrap"
+                               Visibility="{x:Bind ViewModel.ShowUpdatesEmptyState, Mode=OneWay, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
 
