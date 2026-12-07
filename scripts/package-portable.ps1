@@ -58,13 +58,24 @@ $required = @(
     'Microsoft.WindowsAppRuntime.dll',
     'Microsoft.Data.Sqlite.dll',
     'e_sqlite3.dll',
-    'Microsoft.UI.Xaml.dll'
+    'Microsoft.UI.Xaml.dll',
+    # Compiled XAML: without the resource map and the .xbf files the app throws
+    # XamlParseException on the first LoadComponent and exits immediately.
+    'NEXUS.App.pri',
+    'MainWindow.xbf',
+    'App.xbf',
+    'Themes/Theme.xbf',
+    'Views/DashboardPage.xbf'
 )
 
 $missing = @()
 foreach ($name in $required) {
     if (-not (Test-Path (Join-Path $staging $name))) { $missing += $name }
 }
+
+# Every page and control must have its compiled markup, not just the ones spot-checked above.
+$xbfCount = @(Get-ChildItem -Path $staging -Recurse -Filter '*.xbf' -File).Count
+if ($xbfCount -lt 13) { $missing += "expected at least 13 .xbf files, found $xbfCount" }
 
 if ($missing.Count -gt 0) {
     throw "Package is incomplete, missing: $($missing -join ', ')"

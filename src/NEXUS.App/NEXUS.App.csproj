@@ -8,6 +8,9 @@
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Required for the XAML resources (compiled .xbf and the app PRI) to be carried into
+         publish output; without it `dotnet publish` produces an app that cannot load XAML. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
     <!-- Ship the Windows App SDK runtime with the app so it runs without a separate install. -->
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -19,6 +22,20 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
   </ItemGroup>
+  <!-- The XAML compiler writes compiled markup (.xbf) next to the build output, but the publish
+       pipeline does not carry those files (or the app PRI, before EnableMsixTooling) into the
+       publish directory. Without them the packaged app throws XamlParseException on the first
+       LoadComponent and exits. Copy them explicitly so the published folder is runnable. -->
+  <Target Name="PublishXamlResources" AfterTargets="Publish">
+    <ItemGroup>
+      <_XamlResource Include="$(OutDir)**\*.xbf" />
+      <_XamlResource Include="$(OutDir)NEXUS.App.pri" Condition="Exists('$(OutDir)NEXUS.App.pri')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_XamlResource)"
+          DestinationFiles="@(_XamlResource->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="..\NEXUS.Core\NEXUS.Core.csproj" />
     <ProjectReference Include="..\NEXUS.Infrastructure\NEXUS.Infrastructure.csproj" />
