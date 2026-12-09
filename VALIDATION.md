@@ -154,7 +154,9 @@ A defect the screenshots exposed: on the Network page the target selector showed
 `10.1.0.1` (icmp)” while the state line above it read “Monitoring `1.1.1.1:443` (Tcp)”. The monitor
 probe is built from Settings with the id `primary`, which is not in the target catalogue, so the
 lookup failed and the selector fell back to the first item. The selector now matches on host, port
-and transport and adds the active target when the catalogue has no equivalent.
+and transport and adds the active target when the catalogue has no equivalent. Run 48310552088 (after
+the fix) shows the selector reading “Cloudflare HTTPS `1.1.1.1:443` (Tcp)”, the same endpoint as the
+state line.
 
 Not verified by this run, and not to be inferred from it: anything that needs a standard-user
 token (the runner runs elevated), the elevated-only cleanup locations, a real game, a relay, a

@@ -28,7 +28,8 @@ files, 220 MB), `artifacts/NEXUS-0.1.0-source-frozen-2026-12-07.zip` (source sna
   `1.1.1.1:443` (Tcp)” while the selector above it showed “Local gateway `10.1.0.1` (icmp)”. The
   shared monitor builds its probe from Settings with the id `primary`, which the target catalogue does
   not contain, so the id lookup failed and the selector fell back to the first entry. It now matches
-  on host, port and transport and inserts the active target when nothing matches.
+  on host, port and transport and inserts the active target when nothing matches. Run 48310552088
+  re-ran the page visit: the selector and the state line both read `1.1.1.1:443` (Tcp).
 * README, ROADMAP, TESTING and VALIDATION now state these results with their evidence instead of
   “written, not executed”. D2 to D5, keyboard order and window sizes remain open.
 
