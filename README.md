@@ -11,18 +11,20 @@ or a kernel driver are either implemented read-only or reported as blocked in th
 
 ## Status at a glance
 
-| Area | State on this machine |
+| Area | State |
 | --- | --- |
-| Build (Debug and Release, whole solution) | **Passing**, 0 warnings, 0 errors |
-| Unit and integration tests | **Written (58 test methods), never executed** — see limitation below |
-| Application launch and UI | **Blocked by the machine, not by the code** — never rendered here |
-| Phase 10 validation | Static audit of every project, page, view model, service and test; **14 defects fixed** (listed in [CHANGELOG.md](CHANGELOG.md)); runtime behaviour still unverified |
-| Independent validation | Runbook, per-defect scripts and report template in [VALIDATION.md](VALIDATION.md); source backed up to the private repository `MEX-creator/NEXUS`; **the test run itself has not happened yet** — see the blocker below |
+| Build (Debug and Release, whole solution) | **Passing**, 0 warnings, 0 errors — on this machine and on a clean CI runner |
+| Unit and integration tests | **59 of 59 passed, 0 skipped**, in Debug and Release on a clean `windows-latest` runner (commit `4e540f2`). Never executed on this machine — see the limitation below |
+| Application launch and UI | **Rendered on the CI runner**: 9 of 9 pages opened, one screenshot each, 0 errors in the log. Never rendered on this machine |
+| Completion messages and settings persistence | **Observed on the runner**: the optimizer scan and the settings save both keep their status text, and an interval changed from 2 s to 5 s survived a restart (the app's own log shows it started with 5 s) |
+| Phase 10 validation | Static audit of every project, page, view model, service and test; **14 defects fixed** (listed in [CHANGELOG.md](CHANGELOG.md)) |
+| Independent validation | Runbook, per-defect scripts and report template in [VALIDATION.md](VALIDATION.md); source backed up to the private repository `MEX-creator/NEXUS`. The automated part ran on the CI runner; checks that need a person at the screen are still open — see [VALIDATION.md](VALIDATION.md) |
 | Personal-use package | `artifacts/NEXUS-0.1.0-portable-win-x64.zip` (85 MB, 530 runtime files, SHA-256 in the packaging output); install, first run, removal and admin-rights notes in [INSTALL.md](INSTALL.md) |
 
-### Environment limitation (important)
+### Environment limitation (this machine only)
 
-This machine has **Smart App Control enabled** (`VerifiedAndReputablePolicyState = 1`). Its
+Runtime behaviour was observed on a clean GitHub Actions runner, not here. This PC still cannot
+load the build: it has **Smart App Control enabled** (`VerifiedAndReputablePolicyState = 1`), and its
 application-control policy refuses to load locally built unsigned binaries, so:
 
 * `NEXUS.App.exe` starts, then terminates with `System.IO.FileLoadException: An Application Control
@@ -34,11 +36,15 @@ cloud-reputation based: a trivial library built from the same SDK is refused too
 `net10.0` console assembly loads. Adding a self-signed Authenticode signature did **not** reliably
 change the outcome, so signing is not offered as a workaround and no security setting was altered.
 
-Nothing in the repository can change this. To run or test NEXUS, use a machine or VM where Smart App
-Control is off, a Windows Sandbox (not enabled here; it needs elevation and a reboot), or a build
-signed with a certificate that carries publisher reputation. Until then, treat all runtime behaviour
-as **unverified**: the code compiles, and the test suite exists, but no UI interaction, screenshot or
-test result has been observed.
+Nothing in the repository can change this. To run or test NEXUS on this PC, use a Windows Sandbox (not
+enabled here; it needs elevation and a reboot) or a build signed with a certificate that carries
+publisher reputation.
+
+What the runner run does and does not prove: it proves that the assemblies load, the test suite
+executes, the nine pages render, a scan and a settings save report their outcome, and a saved setting
+survives a restart. It does **not** prove layout at other window sizes, keyboard order, the
+negative-path checks that need faulty hardware (disk health, missing GPU), or the registry-handle
+check. Those are marked open in [VALIDATION.md](VALIDATION.md).
 
 ## What is implemented
 

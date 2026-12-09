@@ -2,11 +2,14 @@
 
 ## Current state
 
-The suite **compiles** and now contains **58 test methods in eight files**. It has **never been
-executed on this machine**.
+The suite contains **58 test methods in eight files (59 cases)**. It **passes on a clean CI runner**:
+59 executed, 59 passed, 0 failed, 0 skipped, in both Debug and Release (commit `4e540f2`, run
+47861122512, `windows-latest`, .NET SDK 11.0.100). The harness prints those four numbers per
+configuration, so this is an observed result, not an inference.
 
-`dotnet test tests/NEXUS.Tests/NEXUS.Tests.csproj -c Debug` reaches the test host, which then skips
-the whole assembly — and **still exits 0**:
+On the development machine the suite has **never been executed**, because the policy below blocks the
+assembly. There `dotnet test` reaches the test host, which then skips the whole assembly — and
+**still exits 0**:
 
 ```
 Skipping: NEXUS.Tests (could not load dependent assembly 'NEXUS.Tests'):
@@ -15,9 +18,8 @@ An Application Control policy has blocked this file. (0x800711C7)
 TEST_EXIT=0
 ```
 
-That is the machine's policy, not a defect in the test code. Everything below describes what the
-tests assert by inspection. **No pass, fail or skip count has been observed**, and this document does
-not claim otherwise.
+That is the machine's policy, not a defect in the test code. The coverage tables below describe what
+each test asserts; the pass count above comes from the runner, not from this PC.
 
 The exit code is the important detail: a zero exit code here does **not** mean the tests passed. It
 means none ran. `scripts/validate.ps1` exists for this reason — it reads the TRX file and treats

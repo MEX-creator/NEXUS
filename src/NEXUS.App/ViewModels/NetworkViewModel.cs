@@ -151,9 +151,14 @@ public sealed partial class NetworkViewModel : ViewModelBase
             // Custom targets are optional; the built-in list is still usable.
         }
 
-        SelectedTarget = _latency.Target is not null
-            ? Targets.FirstOrDefault(t => t.Id == _latency.Target.Id) ?? Targets.FirstOrDefault()
-            : Targets.FirstOrDefault();
+        // The shared monitor samples the target built from Settings, whose id is "primary" and is not
+        // in the catalogue. Matching on the id alone therefore failed and the selector showed the
+        // first entry (the gateway) while a different endpoint was being measured. Match on the
+        // endpoint instead, and add the active target when the catalogue has no equivalent.
+        var active = _latency.Target;
+        SelectedTarget = active is null
+            ? Targets.FirstOrDefault()
+            : Targets.FirstOrDefault(t => IsSameEndpoint(t, active)) ?? AddActiveTarget(active);
 
         await ReloadRelaysAsync();
 
@@ -165,6 +170,17 @@ public sealed partial class NetworkViewModel : ViewModelBase
         ApplyAdapters(_telemetry.Latest);
         IsMonitoring = _latency.IsRunning;
         ApplyQuality(_latency.Quality);
+    }
+
+    private static bool IsSameEndpoint(ProbeTarget candidate, ProbeTarget active) =>
+        candidate.Transport == active.Transport &&
+        candidate.Port == active.Port &&
+        candidate.Host.Equals(active.Host, StringComparison.OrdinalIgnoreCase);
+
+    private ProbeTarget AddActiveTarget(ProbeTarget active)
+    {
+        Targets.Insert(0, active);
+        return active;
     }
 
     private async Task ReloadRelaysAsync()

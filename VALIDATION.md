@@ -60,11 +60,11 @@ dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist
 ./dist/NEXUS.App.exe
 ```
 
-> **Current state: not yet run.** The source is pushed to the private repository
-> `MEX-creator/NEXUS`, so Environment B is one approval away: the `gh` token authenticates with
-> `repo` scope but not `workflow` scope, and GitHub refuses any push that adds a workflow file
-> without it. Run `gh auth refresh -h github.com -s workflow`, then push and the workflow starts.
-> Environment A (a VM) needs no approval at all.
+> **Current state: the automated part has run.** On a clean `windows-latest` runner (commit
+> `4e540f2`, run 47861122512) Debug and Release both built, 59 of 59 test cases passed, all nine
+> pages were opened and captured, and the status-message and settings-persistence checks passed.
+> See "Results of the first run" below. Still open: the checks that need a person at the screen and
+> the negative paths that need faulty hardware.
 
 `validate.ps1` prints `Executed / Passed / Failed / Skipped` and writes
 `artifacts/test-results/nexus-Release.trx`. **Record those four numbers verbatim** in the report;
@@ -116,15 +116,49 @@ Cross-cutting, on every page:
 | Include admin-only cleanup | Compare the scan result list as standard user with the setting off and on |
 | Theme/accent (if present) | Confirm the change applies and persists across restart |
 
-## Environment B — GitHub Actions (build and tests only)
+## Environment B — GitHub Actions (used for the first run)
 
 `.github/workflows/windows-ci.yml` runs on `windows-latest`: restore, Debug and Release builds,
-`validate.ps1` in both configurations, `dotnet publish`, and a smoke launch whose outcome is
-recorded but does not gate the build (hosted runners have no interactive desktop, so a WinUI window
-may not compose there).
+`validate.ps1` in both configurations, `dotnet publish`, and a smoke job that launches the published
+app, opens every page through UI Automation with a screenshot per page, then runs a scan, saves a
+setting and restarts the app to read it back.
 
-Use it to prove the build and the 59 test cases on a clean machine. **Do not** report UI behaviour
-from CI output.
+The runner in run 47861122512 did compose the window (handle 328144, 1050 × 790, screenshots of all
+nine pages), so its UI evidence is usable. It is still not a human: layout judgement, keyboard order
+and reading the numbers stay manual checks.
+
+## Results of the first run — CI runner, commit `4e540f2`, run 47861122512
+
+| # | Check | Result | Evidence |
+| --- | --- | --- | --- |
+| 1 | Build Debug | **Pass** | CI log, 0 errors, 0 warnings |
+| 2 | Build Release | **Pass** | CI log, 0 errors, 0 warnings |
+| 3 | Executed / passed / failed / skipped | **59 / 59 / 0 / 0** in Debug and in Release | `summary-Debug.json`, `summary-Release.json` |
+| 4 | Smoke launch | **Window appeared and stayed up**; `%LOCALAPPDATA%\NEXUS\data\nexus.db` created | UI smoke report: window handle, database path, 9 pages |
+| 5 | Dashboard renders real values | **Observed** | CPU 27 %, memory 2.49 / 7.99 GB, 28.0 GB free, latency 2.6 ms to `1.1.1.1:443` (Tcp), jitter 23.9 ms, `Ethernet 3 · 100000 Mbps` |
+| 6 | Network diagnostics and monitoring | **Partial** — latency, jitter, loss and monitor state observed; DNS check and route comparison not run | “3.1 ms / 8.3 ms / 0 %”, “Monitoring `1.1.1.1:443` (Tcp), 4 samples · no loss”, public IP and DNS servers read from the machine |
+| 7 | Optimizer scan → cleanup → history | **Partial** — scan and history observed, removal not run | “16 removable items · 288 MB recoverable · 15 skipped”; per-item sizes and blocking reasons; “Scan finished in 0s.” in Operation history |
+| 8 | Processes list and close | **Partial** — list observed, close not run | Real process names with working-set sizes |
+| 9 | Hardware tables and disk health | **Partial** — tables observed, every disk healthy | CPU 12 %, three cores listed, volumes `C:\` 28.0 GB free and `D:\` 110 GB free, disks `Virtual_Disk NVME Premium` and `Microsoft NVME Direct Disk v2` both `OK` in green |
+| 10 | Software inventory and uninstall | **Partial** — inventory observed, uninstall not run | “59 applications registered (59 machine-wide)” with name, publisher, version, size |
+| 11 | Drivers inventory and update search | **Partial** — page opened, inventory still loading when captured; Windows Update not queried | “Reading the driver inventory from Windows…”, “Windows Update has not been queried yet.” |
+| 12 | Security audit findings | **Partial** — privacy rows observed, audit not run | Diagnostic data “Security only (0)”, advertising ID “Not configured”, location “Not configured” |
+| 13 | Settings persist and take effect | **Pass for the interval**; other settings not exercised | Interval set 2 → 5 s, read back as 5 after restart, log: “Telemetry started: `1.1.1.1:443` (Tcp) every 5s” |
+| 14 | D1 status messages | **Pass** | “Scan finished in 0s.” and “Settings saved and monitoring restarted with the new target.” stayed visible after the operation |
+| 15 | D2 process list refresh | **Not verified** | no process was closed |
+| 16 | D3 disk health colours | **Partial** | all disks reported healthy; the non-healthy path was not reachable |
+| 17 | D4 GPU empty state | **Not verified** | the runner reports `Microsoft Hyper-V Video`, so the empty state did not appear |
+| 18 | D5 registry handles | **Not verified** | handle counting was not done |
+
+A defect the screenshots exposed: on the Network page the target selector showed “Local gateway
+`10.1.0.1` (icmp)” while the state line above it read “Monitoring `1.1.1.1:443` (Tcp)”. The monitor
+probe is built from Settings with the id `primary`, which is not in the target catalogue, so the
+lookup failed and the selector fell back to the first item. The selector now matches on host, port
+and transport and adds the active target when the catalogue has no equivalent.
+
+Not verified by this run, and not to be inferred from it: anything that needs a standard-user
+token (the runner runs elevated), the elevated-only cleanup locations, a real game, a relay, a
+machine-wide startup toggle, and every keyboard path.
 
 ## The five fixes that must be proven at runtime
 

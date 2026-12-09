@@ -1,11 +1,11 @@
 # Roadmap
 
-> **Status: 0.1.0 is packaged for personal use and awaiting runtime validation.** The portable
-> package and install guide exist (`artifacts/NEXUS-0.1.0-portable-win-x64.zip`, [INSTALL.md](INSTALL.md));
-> the module list below is complete, but the only thing that can block release is the execution
-> environment, described in [VALIDATION.md](VALIDATION.md). The validation runbook, the per-defect checks and the report
-> template are in [VALIDATION.md](VALIDATION.md); everything below describes what exists in the
-> frozen build, not a plan to extend it. and capability status
+> **Status: 0.1.0 builds, tests and renders on a clean CI runner.** Builds, the 59 test cases, the
+> nine rendered pages, the completion status messages and a setting that survived a restart were all
+> observed there (commit `4e540f2`, run 47861122512; results in [VALIDATION.md](VALIDATION.md)). The
+> portable package is `artifacts/NEXUS-0.1.0-portable-win-x64.zip` ([INSTALL.md](INSTALL.md)). Still
+> open: the checks that need a person at the screen, and the negative paths that need faulty
+> hardware. Everything below describes what exists in the frozen build, not a plan to extend it.
 
 Status vocabulary:
 
@@ -71,19 +71,24 @@ the Windows settings that can change them.
 
 **Blocks:** automated hardening. NEXUS never changes Defender or firewall state on its own.
 
-## Phase 7 — UI — Implemented (compiled, not run on this machine)
+## Phase 7 — UI — Implemented (rendered on the CI runner)
 
 Nine pages, custom title bar, design system, singleton view models, one shared telemetry service,
 loading/empty/error states, `Sparkline` control, converters.
 
-Unable to verify at runtime here: Smart App Control blocks loading the unsigned application assembly
-(`0x800711C7`). The UI has been compiled and XAML-compiled, but never rendered. No screenshot of
-NEXUS exists, and none is claimed.
+Every page was opened through UI Automation on the runner: 9 of 9 selected, one screenshot each, no
+error in the application log. The pages showed real values from that machine (CPU, memory, free
+space, latency to `1.1.1.1:443`, 59 installed applications, live process names). Still unverified:
+layout at other window sizes, keyboard order, and any control that no automated step pressed.
 
-## Phase 8 — Tests — Written, not executed
+The development machine still cannot load the assembly (Smart App Control, `0x800711C7`), so the
+screenshots and the text dumps come from the runner only.
 
-58 test methods in eight files (see [TESTING.md](TESTING.md)). Compiles; `dotnet test` cannot load
-the test assembly on this machine for the same application-control reason.
+## Phase 8 — Tests — Executed on the CI runner
+
+58 test methods in eight files, 59 cases (see [TESTING.md](TESTING.md)). On the runner: 59 executed,
+59 passed, 0 failed, 0 skipped, in Debug and Release. On this machine `dotnet test` still cannot load
+the test assembly for the application-control reason.
 
 ## Phase 9 — Documentation — Implemented
 
@@ -119,9 +124,9 @@ get a run.
 
 ## Planned next
 
-1. **Run the suite and the application on a machine where execution is permitted** (Smart App Control
-off, Windows Sandbox, or an authorised test machine), fix whatever the first real run exposes, and
-replace the "written, not executed" wording with observed results.
+1. **Finish the manual validation on a machine with a screen** — the checks in [VALIDATION.md](VALIDATION.md)
+   that no automation reached: closing a process (D2), a non-healthy disk (D3), a machine with no GPU
+   (D4), registry handles (D5), keyboard order and window sizes.
 2. **Surface the latency history that is already persisted.** The schema stores samples per target and
    `GetLatencyHistoryAsync` reads them, but no page draws them; today only the in-memory window is
    visible.

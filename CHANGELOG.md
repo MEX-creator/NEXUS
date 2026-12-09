@@ -9,6 +9,29 @@ Feature development stopped at this point. Validation artifacts: `dist/` (Releas
 files, 220 MB), `artifacts/NEXUS-0.1.0-source-frozen-2026-12-07.zip` (source snapshot, 130 files),
 `artifacts/test-run.log` and `artifacts/publish.log`.
 
+### Validated on a clean CI runner (commit `4e540f2`, run 47861122512)
+
+* **The suite executes and passes.** 59 of 59 test cases passed in Debug and in Release, 0 failed,
+  0 skipped, on `windows-latest`. Until this run the suite had only ever compiled on the development
+  machine, where an Application Control policy refuses to load it.
+* **The application runs.** Every one of the nine pages was opened through UI Automation with a
+  screenshot each and no error in the log, and the pages showed values read from that machine.
+* **D1 proven.** The optimizer's “Scan finished in 0s.” and the settings page's “Settings saved and
+  monitoring restarted with the new target.” stayed visible after the operations completed, which is
+  the defect fixed in phase 10.
+* **A saved setting survives a restart.** The interval was changed from 2 s to 5 s through UI
+  Automation, the app was restarted, and the value read back as 5; the application log independently
+  recorded “Telemetry started: `1.1.1.1:443` (Tcp) every 5s”. The first attempt could not write the
+  NumberBox at all — it exposes `RangeValue`, not `Value` — so the automation now tries both and the
+  Edit child as a last resort.
+* **Network page: the target selector showed the wrong target.** The state line read “Monitoring
+  `1.1.1.1:443` (Tcp)” while the selector above it showed “Local gateway `10.1.0.1` (icmp)”. The
+  shared monitor builds its probe from Settings with the id `primary`, which the target catalogue does
+  not contain, so the id lookup failed and the selector fell back to the first entry. It now matches
+  on host, port and transport and inserts the active target when nothing matches.
+* README, ROADMAP, TESTING and VALIDATION now state these results with their evidence instead of
+  “written, not executed”. D2 to D5, keyboard order and window sizes remain open.
+
 ### Personal-use packaging and completion
 * `scripts/package-portable.ps1` — builds the portable zip from the publish output, strips debug symbols, verifies the eight runtime essentials (`NEXUS.App.exe`, both bootstrap/runtime DLLs, SQLite, `Microsoft.UI.Xaml.dll`, …), writes `PACKAGE-INFO.txt` and prints the SHA-256. Result: 530 files, 85.3 MB compressed, 218 MB unpacked.
 * `INSTALL.md` — portable install, first-run data locations, features that need administrator rights, Smart App Control behaviour, updating, removal and troubleshooting.
