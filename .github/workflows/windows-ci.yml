@@ -2,7 +2,8 @@ name: Windows CI
 
 # Builds and tests NEXUS on a clean Windows runner, where no Application Control policy
 # blocks locally built assemblies. UI verification still needs an interactive desktop
-# (see VALIDATION.md); the smoke job records launch behaviour for the record.
+# (see VALIDATION.md); the smoke job records launch behaviour for the record, and the
+# validation job drives the VALIDATION.md checks through UI Automation (scripts/ui-validation.ps1).
 
 on:
   push:
@@ -163,4 +164,51 @@ jobs:
         with:
           name: ui-actions-evidence
           path: artifacts/ui-actions/
+          if-no-files-found: warn
+
+  validation:
+    name: Validation checks (UI Automation)
+    runs-on: windows-latest
+    needs: build-and-test
+    timeout-minutes: 35
+
+    steps:
+      - name: Check out source
+        # Pin to a full commit SHA: tags are mutable, SHAs are not.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Download application output
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: nexus-release-win-x64
+          path: dist
+
+      # Drives the VALIDATION.md checks and writes report.txt, checks.md, machine.txt and screenshots.
+      - name: Run validation checks
+        shell: pwsh
+        run: ./scripts/ui-validation.ps1 -AppDirectory dist -OutputDirectory artifacts/validation
+
+      - name: Collect application logs
+        if: always()
+        shell: pwsh
+        run: |
+          $logDir = Join-Path $env:LOCALAPPDATA 'NEXUS\logs'
+          New-Item -ItemType Directory -Force -Path validation-logs | Out-Null
+          if (Test-Path $logDir) {
+            Copy-Item -Path (Join-Path $logDir '*') -Destination validation-logs -Recurse -Force
+            Write-Host "Collected $((Get-ChildItem validation-logs -File).Count) log file(s)."
+          } else {
+            Write-Host 'No application log directory was created.'
+          }
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: validation-evidence
+          path: |
+            artifacts/validation/
+            validation-logs/
           if-no-files-found: warn
