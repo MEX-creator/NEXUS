@@ -3,6 +3,31 @@
 All notable changes to NEXUS. The project follows a simple phase-based history; versions before
 1.0 are development snapshots.
 
+## [1.1.0] — 2026-12-22
+
+Adds a setup program (installer) next to the portable package.
+
+### Added
+* **Setup program** — `installer/NEXUS.iss` (Inno Setup 6) and `scripts/build-installer.ps1` build
+  `NEXUS-1.1.0-setup-x64.exe`. It installs per user by default
+  (`%LOCALAPPDATA%\Programs\NEXUS`, no administrator rights), offers an all-users install into
+  `C:\Program Files\NEXUS` when started as administrator, adds **NEXUS** and **Uninstall NEXUS** to
+  the Start menu, offers an optional desktop shortcut, shows the MIT licence before installing and
+  registers an uninstaller in Windows Settings. Settings, history and logs in
+  `%LOCALAPPDATA%\NEXUS` are left in place on uninstall.
+* **Optional code signing** — when the repository secrets `WINDOWS_SIGNING_PFX_BASE64` and
+  `WINDOWS_SIGNING_PFX_PASSWORD` hold a code-signing certificate and its password, the release
+  workflow signs the setup program with signtool and a DigiCert timestamp. Without the secrets the
+  setup program is built unsigned and the build log says so.
+* **Release assets** — the release workflow publishes the setup program and its `.sha256` file
+  next to the portable zip and checksum.
+* **Documentation** — README and `INSTALL.md` describe the setup program, Start menu entries,
+  uninstall and verification; `BUILD.md` documents building and signing the setup program.
+
+### Changed
+* Version raised to 1.1.0 in `Directory.Build.props`, `app.manifest`, the assembly version shown
+  in Settings and the packaging scripts.
+
 ## [1.0.0] — 2026-12-22
 
 The first published release. Same feature set as the 0.1.0 validation build.

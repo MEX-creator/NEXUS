@@ -15,33 +15,38 @@ driver or administrator rights are either read-only or reported as blocked in th
 
 ## Download
 
-Get the latest portable package from the
+Get the latest version from the
 **[Releases page](https://github.com/MEX-creator/NEXUS/releases/latest)**.
 
 | File | What it is |
 | --- | --- |
-| `NEXUS-1.0.0-portable-win-x64.zip` | Complete application, about 88 MB. Unpack and run `NEXUS.App.exe` |
-| `NEXUS-1.0.0-portable-win-x64.sha256` | SHA-256 checksum of the zip |
+| `NEXUS-1.1.0-setup-x64.exe` | Setup program. Adds **NEXUS** to the Start menu, optional desktop shortcut and an uninstaller in Windows Settings |
+| `NEXUS-1.1.0-setup-x64.sha256` | SHA-256 checksum of the setup program |
+| `NEXUS-1.1.0-portable-win-x64.zip` | Portable copy, about 88 MB. Unpack and run `NEXUS.App.exe`; nothing is installed |
+| `NEXUS-1.1.0-portable-win-x64.sha256` | SHA-256 checksum of the portable zip |
 
 * Windows 10 1809 or later, or Windows 11 — **x64**.
-* Nothing to install: the .NET 10 runtime and the Windows App SDK are bundled. No setup program, no
-  registry keys, no service, no background task.
-* Administrator rights are **not** needed to run it. A few operations say when they need them.
+* Both downloads bundle the .NET 10 runtime and the Windows App SDK. No runtime install is needed.
+* Administrator rights are **not** needed. The setup program installs for your account in
+  `%LOCALAPPDATA%\Programs\NEXUS` by default; an administrator can choose an all-users install.
+* Both options keep settings, history and logs in `%LOCALAPPDATA%\NEXUS`.
 
-**Important:** the package is unsigned. On a PC where **Smart App Control** is enforcing, Windows
-refuses to load unsigned builds and NEXUS exits at once; the log folder is not created. Do not
-disable Smart App Control for this app. Run NEXUS on a PC where it is off, such as a fresh Windows
-11 virtual machine. On first launch Windows may also show a SmartScreen prompt for an unsigned
-executable; choose **More info → Run anyway** only if you obtained the package from this project.
+**Important:** the published files are not code-signed. On a PC where **Smart App Control** is
+enforcing, Windows refuses to load unsigned builds and NEXUS exits at once; the log folder is not
+created. Do not disable Smart App Control for this app. Run NEXUS on a PC where it is off, such as
+a fresh Windows 11 virtual machine. On first launch Windows may also show a SmartScreen prompt for
+an unsigned file; choose **More info → Run anyway** only if you obtained the files from this
+project. The release workflow can sign the setup program when a code-signing certificate is
+configured (see [BUILD.md](BUILD.md)).
 
-Verify the download:
+Verify a download — compare the hash with the matching `.sha256` file:
 
 ```powershell
-(Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256).Hash
-Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
+Get-FileHash .\NEXUS-1.1.0-setup-x64.exe -Algorithm SHA256
+Get-Content .\NEXUS-1.1.0-setup-x64.sha256
 ```
 
-Full instructions, first-run data locations, removal and troubleshooting are in
+Full instructions, first-run data locations, Start menu entries, removal and troubleshooting are in
 [INSTALL.md](INSTALL.md).
 
 ## Screenshots
@@ -154,7 +159,8 @@ export PATH="$PWD/.dotnet:$PATH"
 dotnet build NEXUS.slnx -c Release
 dotnet test tests/NEXUS.Tests/NEXUS.Tests.csproj -c Debug
 dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist
-./scripts/package-portable.ps1 -Version 1.0.0
+./scripts/package-portable.ps1 -Version 1.1.0
+./scripts/build-installer.ps1 -Version 1.1.0   # needs Inno Setup 6: winget install JRSoftware.InnoSetup
 ```
 
 `dist/` is a self-contained, unpackaged deployment: copy it anywhere and run `NEXUS.App.exe`.

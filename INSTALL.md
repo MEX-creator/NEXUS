@@ -12,26 +12,39 @@ commercial product: no accounts, no telemetry, no updater, no background service
 * Administrator rights are **not** needed to install or to start NEXUS. A few features say they need
   them; see [Features that need administrator rights](#features-that-need-administrator-rights).
 
+## Install with the setup program (recommended)
+
+1. Download `NEXUS-1.1.0-setup-x64.exe` (and its `.sha256` file) from the
+   [Releases page](https://github.com/MEX-creator/NEXUS/releases/latest).
+2. Check the hash, as shown under [Verifying the package](#verifying-the-package).
+3. Run `NEXUS-1.1.0-setup-x64.exe`. No administrator rights are needed: it installs for your
+   account into `%LOCALAPPDATA%\Programs\NEXUS`. If you start it as administrator, the first page
+   offers to install for all users into `C:\Program Files\NEXUS` instead.
+4. Follow the wizard. It adds **NEXUS** and **Uninstall NEXUS** to your Start menu. A desktop
+   shortcut is optional (it is not selected by default). You can let the wizard start NEXUS at
+   the end.
+
+The setup program includes the same files as the portable copy, the licence and the first-run
+data locations in the table below. To remove an installed NEXUS, use
+**Settings → Apps → Installed apps → NEXUS → Uninstall**, or the *Uninstall NEXUS* Start menu
+entry. The uninstaller removes the program files and the shortcuts. It leaves
+`%LOCALAPPDATA%\NEXUS` in place so a reinstall keeps your settings and history; delete that
+folder by hand if you also want the data removed.
+
+The setup program is unsigned unless the release notes say otherwise, so the Smart App Control
+and SmartScreen notes below apply to it as well.
+
 ## Install (portable)
 
-1. Download `NEXUS-1.0.0-portable-win-x64.zip` (and its `.sha256` file) from the
+1. Download `NEXUS-1.1.0-portable-win-x64.zip` (and its `.sha256` file) from the
    [Releases page](https://github.com/MEX-creator/NEXUS/releases/latest) and copy it to the PC.
 2. Unpack it anywhere you can write, for example `C:\Users\<you>\Apps\NEXUS`. Do not unpack inside
    `Program Files`: the app needs no write access to its own folder, but Windows may block
    unverified executables there.
 3. Run `NEXUS.App.exe`.
 
-That is the whole installation. There is no installer, no registry registration, no service and no
-start-up entry. Deleting the folder removes the application.
-
-To check the download was not changed in transit, compare the file hash with the published value:
-
-```powershell
-Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256
-Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
-```
-
-The two hashes must match.
+That is the whole installation. There is no registry registration, no service and no start-up
+entry. Deleting the folder removes the application.
 
 Optional: right-click `NEXUS.App.exe` → **Pin to Start** or **Send to → Desktop (create shortcut)**.
 If you want it in the Start menu, put a shortcut in
@@ -107,23 +120,29 @@ migrated in place on start; the database is never deleted by the application.
    folder. (Skipping this leaves the shortcut in `%LOCALAPPDATA%\NEXUS\startup-backups`; you can move
    it back by hand.)
 2. Close the app.
-3. Delete the folder you unpacked.
+3. Remove the program: for the setup program use **Settings → Apps → Installed apps → NEXUS →
+   Uninstall**; for the portable copy delete the folder you unpacked.
 4. Delete `%LOCALAPPDATA%\NEXUS` to remove settings, history and logs.
 
-Nothing else is left behind: no service, no scheduled task, no registry key of its own, no files in
-`Program Files`. Files you cleaned are in the Recycle Bin (NEXUS sends them there rather than deleting
-them), so they can be restored from Windows until the Recycle Bin is emptied.
+Nothing else is left behind: no service, no scheduled task, no files in `Program Files` for a
+per-user install. Files you cleaned are in the Recycle Bin (NEXUS sends them there rather than
+deleting them), so they can be restored from Windows until the Recycle Bin is emptied.
 
 ## Verifying the package
 
-`PACKAGE-INFO.txt` inside the zip records the version, build time, file count and total size. The
-Release page also carries `NEXUS-1.0.0-portable-win-x64.sha256`, which the packaging script writes
-from the same hash it prints:
+Every download has a matching `.sha256` file on the Release page. Compare the hash of the file you
+downloaded with the value in that file:
 
 ```powershell
-Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256
-Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
+Get-FileHash .\NEXUS-1.1.0-setup-x64.exe -Algorithm SHA256
+Get-Content .\NEXUS-1.1.0-setup-x64.sha256
+
+Get-FileHash .\NEXUS-1.1.0-portable-win-x64.zip -Algorithm SHA256
+Get-Content .\NEXUS-1.1.0-portable-win-x64.sha256
 ```
+
+The two hashes must match. `PACKAGE-INFO.txt` inside the portable zip records the version, build
+time, file count and total size.
 
 ## Troubleshooting
 

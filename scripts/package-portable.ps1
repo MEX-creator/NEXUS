@@ -12,12 +12,12 @@
 
 .EXAMPLE
     ./scripts/package-portable.ps1
-    ./scripts/package-portable.ps1 -Version 1.0.0
+    ./scripts/package-portable.ps1 -Version 1.1.0
 #>
 [CmdletBinding()]
 param(
     [string]$Source = 'dist',
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.1.0',
     [string]$OutputDirectory = 'artifacts'
 )
 

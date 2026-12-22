@@ -59,7 +59,7 @@ public sealed partial class SettingsViewModel : ViewModelBase
 
     public string PrivilegeText => _privileges.ElevationHint;
 
-    public string VersionText => $"NEXUS {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"} · .NET {Environment.Version}";
+    public string VersionText => $"NEXUS {typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.1.0"} · .NET {Environment.Version}";
 
     private static IEnumerable<FeatureStatusRow> BuildFeatureStatus() =>
     [

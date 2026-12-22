@@ -77,24 +77,54 @@ the redistributable output; there is no installer and no code signing.
 ## Package and release
 
 ```powershell
-./scripts/package-portable.ps1 -Version 1.0.0
+./scripts/package-portable.ps1 -Version 1.1.0
+./scripts/build-installer.ps1 -Version 1.1.0
 ```
 
-Reads `dist/`, drops debug symbols and XML documentation, checks the runtime essentials and the
-compiled XAML files are present, adds `INSTALL.md` and `PACKAGE-INFO.txt`, and writes
-`artifacts/NEXUS-1.0.0-portable-win-x64.zip` and `artifacts/NEXUS-1.0.0-portable-win-x64.sha256`.
+`package-portable.ps1` reads `dist/`, drops debug symbols and XML documentation, checks the runtime
+essentials and the compiled XAML files are present, adds `INSTALL.md`, `LICENSE` and
+`PACKAGE-INFO.txt`, and writes `artifacts/NEXUS-1.1.0-portable-win-x64.zip` and
+`artifacts/NEXUS-1.1.0-portable-win-x64.sha256`.
 
-To publish a release:
+`build-installer.ps1` compiles `installer/NEXUS.iss` with Inno Setup 6 against `dist/` and writes
+`artifacts/NEXUS-1.1.0-setup-x64.exe` and `artifacts/NEXUS-1.1.0-setup-x64.sha256`. The setup
+program installs per user by default (`%LOCALAPPDATA%\Programs\NEXUS`, no administrator rights),
+offers an all-users install when started as administrator, adds **NEXUS** and **Uninstall NEXUS**
+to the Start menu, offers an optional desktop shortcut and registers an uninstaller in Windows
+Settings. It needs Inno Setup 6:
+
+```powershell
+winget install JRSoftware.InnoSetup
+```
+
+### Signing the setup program
+
+`build-installer.ps1` signs the setup program when these environment variables are set:
+
+| Variable | Value |
+| --- | --- |
+| `WINDOWS_SIGNING_PFX_BASE64` | A code-signing certificate (`.pfx`), base64 encoded |
+| `WINDOWS_SIGNING_PFX_PASSWORD` | The `.pfx` password |
+
+It signs with `signtool.exe` from the Windows 10 SDK and a DigiCert timestamp. Without the
+variables the setup program is built unsigned and the script says so. In GitHub Actions, add the
+same two names as repository secrets and the release workflow signs automatically. A
+self-signed certificate is not a substitute: Windows shows the same warning unless the certificate
+is trusted on the user's PC.
+
+### Publishing a release
 
 1. Set the version in `Directory.Build.props` (and `app.manifest`), update the default `-Version`
-   in `scripts/package-portable.ps1`, and add the matching `## [X.Y.Z]` section to `CHANGELOG.md`.
+   in `scripts/package-portable.ps1` and `scripts/build-installer.ps1`, and add the matching
+   `## [X.Y.Z]` section to `CHANGELOG.md`.
 2. Commit and push to `master`.
-3. Tag and push the tag: `git tag v1.0.0 && git push origin v1.0.0`.
+3. Tag and push the tag: `git tag v1.1.0 && git push origin v1.1.0`.
 
-`.github/workflows/release.yml` then builds and tests Release, packages the zip, and creates the
-GitHub Release with the zip, the checksum file and the CHANGELOG section as notes. The tag must
-match the version in `Directory.Build.props`, or the job stops. A manual `workflow_dispatch` run of
-the same workflow builds and packages without creating a release.
+`.github/workflows/release.yml` then builds and tests Release, packages the portable zip and the
+setup program, and creates the GitHub Release with both files, their `.sha256` files and the
+CHANGELOG section as notes. The tag must match the version in `Directory.Build.props`, or the job
+stops. A manual `workflow_dispatch` run of the same workflow builds and packages without creating
+a release.
 
 ## Pinned versions
 

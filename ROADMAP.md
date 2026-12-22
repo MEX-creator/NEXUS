@@ -1,6 +1,6 @@
 # Roadmap
 
-> **Status: 1.0.0 is the first published release.** The feature set is the validated 0.1.0 build:
+> **Status: 1.1.0 adds the setup program (installer).** 1.0.0 was the first published release. The feature set is the validated 0.1.0 build:
 > builds, the 59 test cases, the nine rendered pages, the completion status messages and a setting
 > that survived a restart were all observed on a clean CI runner (results in
 > [VALIDATION.md](VALIDATION.md)). The portable package is published on the GitHub Releases page as
@@ -94,6 +94,13 @@ the test assembly for the application-control reason.
 ## Phase 9 — Documentation — Implemented
 
 This document set.
+
+## Phase 12 — Installer 1.1.0 — Implemented
+
+Inno Setup script `installer/NEXUS.iss` and `scripts/build-installer.ps1`: per-user (or optional
+all-users) install, Start menu entries for NEXUS and the uninstaller, optional desktop shortcut,
+in-product uninstall entry, checksum file. The release workflow builds the installer, signs it when
+a code-signing certificate is supplied as secrets, and publishes it with the portable zip.
 
 ## Phase 11 — Release 1.0.0 — Implemented
 

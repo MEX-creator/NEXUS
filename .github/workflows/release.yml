@@ -1,8 +1,10 @@
 name: Release
 
 # Triggered by pushing a version tag (vX.Y.Z). Builds and tests the tagged commit in Release,
-# produces the portable zip and its SHA-256 file, and publishes both as a GitHub Release whose
-# notes are taken from the matching CHANGELOG.md section.
+# produces the setup program (installer), the portable zip and their SHA-256 files, and publishes
+# them as a GitHub Release whose notes are taken from the matching CHANGELOG.md section.
+# Setting the secrets WINDOWS_SIGNING_PFX_BASE64 and WINDOWS_SIGNING_PFX_PASSWORD signs the setup
+# program; without them it is built unsigned.
 # A manual run (workflow_dispatch) only builds, tests and packages; it does not create a release.
 
 on:
@@ -15,7 +17,7 @@ permissions:
 
 jobs:
   release:
-    name: Build, test and publish portable package
+    name: Build, test and publish installer and portable package
     runs-on: windows-latest
     timeout-minutes: 45
 
@@ -62,13 +64,37 @@ jobs:
         shell: pwsh
         run: ./scripts/package-portable.ps1 -Version ${{ steps.version.outputs.version }}
 
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
+          )
+          if (-not ($candidates | Where-Object { $_ -and (Test-Path $_) })) {
+            throw 'ISCC.exe not found after installing Inno Setup.'
+          }
+          Write-Host 'Inno Setup is ready.'
+
+      - name: Build installer
+        shell: pwsh
+        env:
+          # Optional code signing: the script signs the setup program when the certificate is set.
+          WINDOWS_SIGNING_PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          WINDOWS_SIGNING_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PFX_PASSWORD }}
+        run: ./scripts/build-installer.ps1 -Version ${{ steps.version.outputs.version }}
+
       - name: Upload package artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: nexus-portable-package
+          name: nexus-package
           path: |
             artifacts/NEXUS-*-portable-win-x64.zip
             artifacts/NEXUS-*-portable-win-x64.sha256
+            artifacts/NEXUS-*-setup-x64.exe
+            artifacts/NEXUS-*-setup-x64.sha256
           if-no-files-found: error
 
       - name: Create GitHub release
@@ -81,6 +107,11 @@ jobs:
           $tag = "v$version"
           $zip = "artifacts/NEXUS-$version-portable-win-x64.zip"
           $sum = "artifacts/NEXUS-$version-portable-win-x64.sha256"
+          $setup = "artifacts/NEXUS-$version-setup-x64.exe"
+          $setupSum = "artifacts/NEXUS-$version-setup-x64.sha256"
+          foreach ($asset in @($zip, $sum, $setup, $setupSum)) {
+            if (-not (Test-Path $asset)) { throw "Release asset $asset is missing." }
+          }
 
           if (gh release view $tag 2>$null) {
             throw "Release $tag already exists."
@@ -101,11 +132,12 @@ jobs:
             $hasNotes = $true
           }
 
+          $assets = @($zip, $sum, $setup, $setupSum)
           if ($hasNotes) {
-            gh release create $tag $zip $sum --title "NEXUS $version" --notes-file $notes --latest
+            gh release create $tag @assets --title "NEXUS $version" --notes-file $notes --latest
           } else {
-            gh release create $tag $zip $sum --title "NEXUS $version" --generate-notes --latest
+            gh release create $tag @assets --title "NEXUS $version" --generate-notes --latest
           }
 
           Write-Host "Published release $tag."
-          Get-FileHash -Path $zip -Algorithm SHA256 | Format-List
+          Get-FileHash -Path $zip, $setup -Algorithm SHA256 | Format-List
