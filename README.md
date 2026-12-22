@@ -20,7 +20,7 @@ Get the latest portable package from the
 
 | File | What it is |
 | --- | --- |
-| `NEXUS-1.0.0-portable-win-x64.zip` | Complete application, about 86 MB. Unpack and run `NEXUS.App.exe` |
+| `NEXUS-1.0.0-portable-win-x64.zip` | Complete application, about 88 MB. Unpack and run `NEXUS.App.exe` |
 | `NEXUS-1.0.0-portable-win-x64.sha256` | SHA-256 checksum of the zip |
 
 * Windows 10 1809 or later, or Windows 11 — **x64**.
@@ -122,13 +122,16 @@ minimised, admin-only cleanup locations, storage paths, and the in-product capab
 
 Observed on a clean GitHub Actions runner (`windows-latest`), where unsigned assemblies load:
 
-* **Build:** Debug and Release, whole solution, 0 warnings, 0 errors.
-* **Tests:** 59 of 59 test cases passed in Debug and Release, 0 skipped (commit `4e540f2`, run
-  47861122512). See [TESTING.md](TESTING.md) for what the tests cover.
+* **Release build:** the `v1.0.0` release workflow built, tested and packaged the tagged commit
+  (run 51057179808). Build succeeded in Debug and Release with 0 errors.
+* **Tests:** 59 of 59 test cases passed, 0 failed, 0 skipped — in Debug and Release (run
+  51057173767) and again in Release in the release workflow. See [TESTING.md](TESTING.md) for what
+  the tests cover.
 * **UI:** all 9 pages opened through UI Automation with one screenshot each and 0 errors in the log
-  (run 48312048233, commit `26c49c4`). The screenshots above come from that run.
-* **Behaviour:** a scan and a settings save keep their completion text, and a changed interval
-  survived an app restart.
+  (run 51057173767; screenshots in [docs/screenshots](docs/screenshots) are from run 48312048233).
+* **Behaviour:** the optimizer scan and the settings save kept their completion text, and an
+  interval changed from 2 s to 5 s survived an app restart (`scanStatusMessage=True
+  saveStatusMessage=True persisted=True logErrors=0`, run 51057173767).
 
 The release workflow rebuilds, re-tests and repackages every tagged version (`v*`), so each release
 zip is built from the tagged commit by the same pipeline.
