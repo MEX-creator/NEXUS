@@ -129,9 +129,14 @@ Observed on a clean GitHub Actions runner (`windows-latest`), where unsigned ass
 
 * **Release build:** the `v1.0.0` release workflow built, tested and packaged the tagged commit
   (run 51057179808). Build succeeded in Debug and Release with 0 errors.
+* **Release 1.1.0:** the `v1.1.0` release workflow built, tested and packaged the tagged commit
+  (run 51096613587). It published the portable zip (92,548,715 bytes, SHA-256
+  `421993398FC879AE31F814F8282F8BFAFA784A5C6AA2A4D73B913D8063771234`) and the setup program
+  (63,379,511 bytes, SHA-256
+  `37F1EF7DB96C5F0ECB1021256BA41E6718C63A781106750BE2ADB5DAE7DA4F01`), built unsigned.
 * **Tests:** 59 of 59 test cases passed, 0 failed, 0 skipped — in Debug and Release (run
-  51057173767) and again in Release in the release workflow. See [TESTING.md](TESTING.md) for what
-  the tests cover.
+  51057173767) and again in Release in the release workflows (runs 51057179808 and 51096613587).
+  See [TESTING.md](TESTING.md) for what the tests cover.
 * **UI:** all 9 pages opened through UI Automation with one screenshot each and 0 errors in the log
   (run 51057173767; screenshots in [docs/screenshots](docs/screenshots) are from run 48312048233).
 * **Behaviour:** the optimizer scan and the settings save kept their completion text, and an
@@ -144,6 +149,9 @@ zip is built from the tagged commit by the same pipeline.
 Not yet verified by a person at the screen: layout at other window sizes, keyboard order, and
 negative paths that need faulty hardware (a non-healthy disk, a machine with no GPU, closing a
 running process). The full runbook is in [VALIDATION.md](VALIDATION.md).
+
+The setup program was built and its version information and icon were checked locally, but it was
+not installed on any PC yet: install, Start menu entries and uninstall are not verified by a run.
 
 This development PC cannot load its own unsigned builds (Smart App Control, `0x800711C7`), so
 nothing here was run locally on it. That is a machine policy, not a code defect.
