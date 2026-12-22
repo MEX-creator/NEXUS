@@ -2,6 +2,11 @@
 
 ## Current state
 
+> **NEXUS 1.0.0 ships with the same suite.** The release workflow
+> (`.github/workflows/release.yml`) runs `./scripts/validate.ps1 -Configuration Release` on every
+> `v*` tag and stops if zero tests execute. The results below are the recorded 0.1.0 validation run;
+> the test code did not change for 1.0.0.
+
 The suite contains **58 test methods in eight files (59 cases)**. It **passes on a clean CI runner**:
 59 executed, 59 passed, 0 failed, 0 skipped, in both Debug and Release (commit `4e540f2`, run
 47861122512, `windows-latest`, .NET SDK 11.0.100). The harness prints those four numbers per

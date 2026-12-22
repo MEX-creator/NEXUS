@@ -74,6 +74,28 @@ dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -r win-x64 --no-self-co
 `dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist` also works. The `dist` folder is
 the redistributable output; there is no installer and no code signing.
 
+## Package and release
+
+```powershell
+./scripts/package-portable.ps1 -Version 1.0.0
+```
+
+Reads `dist/`, drops debug symbols and XML documentation, checks the runtime essentials and the
+compiled XAML files are present, adds `INSTALL.md` and `PACKAGE-INFO.txt`, and writes
+`artifacts/NEXUS-1.0.0-portable-win-x64.zip` and `artifacts/NEXUS-1.0.0-portable-win-x64.sha256`.
+
+To publish a release:
+
+1. Set the version in `Directory.Build.props` (and `app.manifest`), update the default `-Version`
+   in `scripts/package-portable.ps1`, and add the matching `## [X.Y.Z]` section to `CHANGELOG.md`.
+2. Commit and push to `master`.
+3. Tag and push the tag: `git tag v1.0.0 && git push origin v1.0.0`.
+
+`.github/workflows/release.yml` then builds and tests Release, packages the zip, and creates the
+GitHub Release with the zip, the checksum file and the CHANGELOG section as notes. The tag must
+match the version in `Directory.Build.props`, or the job stops. A manual `workflow_dispatch` run of
+the same workflow builds and packages without creating a release.
+
 ## Pinned versions
 
 | Package | Version |

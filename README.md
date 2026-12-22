@@ -1,160 +1,173 @@
 # NEXUS
 
-A Windows gaming, network and system maintenance suite built as a real WinUI 3 desktop
-application — not a mockup. Every screen is backed by a working service that reads documented
-Windows data sources (performance counters, WMI, the registry, the Windows Update COM API, ICMP/TCP
-probes, Steam manifests) and every destructive action requires an explicit preview and confirmation.
+**Gaming · Network · System** — a Windows monitoring and maintenance suite built as a real WinUI 3
+desktop application.
 
-NEXUS is deliberately honest about its limits: features that would need infrastructure, elevation
-or a kernel driver are either implemented read-only or reported as blocked in the product itself
-(Settings → Capability status) instead of being faked.
+NEXUS shows what your PC is doing and helps you clean it up: live hardware readings, latency and
+jitter measurement, cleanup of known cache locations, startup and process management, software and
+driver inventory, and a read-only security audit. Every screen is backed by a working service that
+reads documented Windows sources (performance counters, WMI, the registry, the Windows Update COM
+API, ICMP/TCP probes, Steam manifests).
 
-## Status at a glance
+NEXUS is deliberately honest about its limits. Features that would need relay servers, a kernel
+driver or administrator rights are either read-only or reported as blocked in the product itself
+(Settings → Capability status), never faked.
 
-| Area | State |
+## Download
+
+Get the latest portable package from the
+**[Releases page](https://github.com/MEX-creator/NEXUS/releases/latest)**.
+
+| File | What it is |
 | --- | --- |
-| Build (Debug and Release, whole solution) | **Passing**, 0 warnings, 0 errors — on this machine and on a clean CI runner |
-| Unit and integration tests | **59 of 59 passed, 0 skipped**, in Debug and Release on a clean `windows-latest` runner (commit `4e540f2`). Never executed on this machine — see the limitation below |
-| Application launch and UI | **Rendered on the CI runner**: 9 of 9 pages opened, one screenshot each, 0 errors in the log. Never rendered on this machine |
-| Completion messages and settings persistence | **Observed on the runner**: the optimizer scan and the settings save both keep their status text, and an interval changed from 2 s to 5 s survived a restart (the app's own log shows it started with 5 s) |
-| Phase 10 validation | Static audit of every project, page, view model, service and test; **14 defects fixed** (listed in [CHANGELOG.md](CHANGELOG.md)) |
-| Independent validation | Runbook, per-defect scripts and report template in [VALIDATION.md](VALIDATION.md); source backed up to the private repository `MEX-creator/NEXUS`. The automated part ran on the CI runner; checks that need a person at the screen are still open — see [VALIDATION.md](VALIDATION.md) |
-| Personal-use package | `artifacts/NEXUS-0.1.0-portable-win-x64.zip` (85 MB, 530 runtime files, SHA-256 in the packaging output); install, first run, removal and admin-rights notes in [INSTALL.md](INSTALL.md) |
+| `NEXUS-1.0.0-portable-win-x64.zip` | Complete application, about 86 MB. Unpack and run `NEXUS.App.exe` |
+| `NEXUS-1.0.0-portable-win-x64.sha256` | SHA-256 checksum of the zip |
 
-### Environment limitation (this machine only)
+* Windows 10 1809 or later, or Windows 11 — **x64**.
+* Nothing to install: the .NET 10 runtime and the Windows App SDK are bundled. No setup program, no
+  registry keys, no service, no background task.
+* Administrator rights are **not** needed to run it. A few operations say when they need them.
 
-Runtime behaviour was observed on a clean GitHub Actions runner, not here. This PC still cannot
-load the build: it has **Smart App Control enabled** (`VerifiedAndReputablePolicyState = 1`), and its
-application-control policy refuses to load locally built unsigned binaries, so:
+**Important:** the package is unsigned. On a PC where **Smart App Control** is enforcing, Windows
+refuses to load unsigned builds and NEXUS exits at once; the log folder is not created. Do not
+disable Smart App Control for this app. Run NEXUS on a PC where it is off, such as a fresh Windows
+11 virtual machine. On first launch Windows may also show a SmartScreen prompt for an unsigned
+executable; choose **More info → Run anyway** only if you obtained the package from this project.
 
-* `NEXUS.App.exe` starts, then terminates with `System.IO.FileLoadException: An Application Control
-  policy has blocked this file. (0x800711C7)` when the CLR tries to load `NEXUS.App.dll`.
-* `dotnet test` fails the same way: the test host cannot load `NEXUS.Tests.dll`.
+Verify the download:
 
-The code-integrity log names the policy (`{0283ac0f-fff1-49ae-ada1-8a933130cad6}`) and the verdict is
-cloud-reputation based: a trivial library built from the same SDK is refused too, while a plain
-`net10.0` console assembly loads. Adding a self-signed Authenticode signature did **not** reliably
-change the outcome, so signing is not offered as a workaround and no security setting was altered.
+```powershell
+(Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256).Hash
+Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
+```
 
-Nothing in the repository can change this. To run or test NEXUS on this PC, use a Windows Sandbox (not
-enabled here; it needs elevation and a reboot) or a build signed with a certificate that carries
-publisher reputation.
+Full instructions, first-run data locations, removal and troubleshooting are in
+[INSTALL.md](INSTALL.md).
 
-What the runner run does and does not prove: it proves that the assemblies load, the test suite
-executes, the nine pages render, a scan and a settings save report their outcome, and a saved setting
-survives a restart. It does **not** prove layout at other window sizes, keyboard order, the
-negative-path checks that need faulty hardware (disk health, missing GPU), or the registry-handle
-check. Those are marked open in [VALIDATION.md](VALIDATION.md).
+## Screenshots
 
-## What is implemented
+Captured on a clean Windows runner during the automated UI check (every page opened, no error in
+the log).
+
+![Dashboard](docs/screenshots/01-dashboard.png)
+
+| | |
+| --- | --- |
+| ![Network Booster](docs/screenshots/02-network.png) **Network Booster** — latency, jitter, loss, diagnostics and route comparison | ![System Optimizer](docs/screenshots/04-optimizer.png) **System Optimizer** — preview-first cleanup, startup apps, processes, Recycle Bin |
+| ![Gaming Center](docs/screenshots/03-gaming.png) **Gaming Center** — Steam library, manual entries, session tracking | ![Hardware Monitor](docs/screenshots/05-hardware.png) **Hardware Monitor** — CPU, memory, GPU, volumes, disks, adapters |
+| ![Driver Manager](docs/screenshots/06-drivers.png) **Driver Manager** — installed drivers and Windows Update offers | ![Uninstaller](docs/screenshots/07-uninstaller.png) **Uninstaller** — registered programs, uninstall, leftover check |
+| ![Security Center](docs/screenshots/08-security.png) **Security Center** — read-only Defender, firewall, update and privacy audit | ![Settings](docs/screenshots/09-settings.png) **Settings** — target, interval, history window, capability status |
+
+## What it does
 
 ### Dashboard
-Machine identity, CPU / memory / system-drive utilisation, live latency, jitter and loss from the
-shared monitor, a rolling latency sparkline, the quality classification, the active game session and
-a one-click cleanup preview. Data comes from `HardwareMonitor` (performance counters with a WMI
-fallback) and `LatencyMonitor`; nothing is synthesised.
+Machine identity, CPU / memory / system-drive use, live latency, jitter and loss from the shared
+monitor, a rolling latency sparkline, the quality classification, the active game session and a
+one-click cleanup preview.
 
 ### Network Booster
-ICMP, TCP, UDP and DNS diagnostics, gateway and public-IP discovery, local adapter/DNS inventory,
-a continuous latency monitor with persistence, and **route comparison**: the same probe set is
-measured directly and through a user-defined relay endpoint, then classified with explicit
-thresholds (3 ms latency, 8 % jitter, 8 samples minimum).
-
-The comparison measures. It does **not** tunnel. No relay is bundled and no recommendation is
-produced from insufficient samples.
-
-### Gaming Center
-Steam library discovery (`libraryfolders.vdf` + `appmanifest_*.acf`), manual entries, launching,
-and session tracking from the real game process (CPU time, peak working set, duration) persisted to
-SQLite. No overlays, no FPS counter and no injected hooks.
+ICMP, TCP, UDP and DNS diagnostics, gateway and public-IP discovery, adapter and DNS inventory, a
+continuous latency monitor with history, and **route comparison**: the same probes are measured
+directly and through a relay endpoint you enter. The comparison measures; it does not tunnel, and
+it makes no recommendation without enough samples.
 
 ### System Optimizer
 Preview-first cleanup of 11 explicit cache locations (user temp, crash dumps, WER queues, thumbnail
-cache, Chrome/Edge caches, and — only when enabled — Windows\Temp and the Windows Update download
-cache). Each item shows its size and why it is blocked; removal goes to the **Recycle Bin**, so it
-is reversible. Protected roots (Windows, Program Files, user documents/desktop/downloads) are
-refused by `CleanupPolicy`, and in-use items are detected before deletion.
+cache, browser caches, and — only when enabled — Windows Temp and the Windows Update download
+cache). Each item shows its size and blocking reason. Removal goes to the **Recycle Bin**, so it is
+reversible. Protected roots are refused, and in-use items are detected before removal.
 
 Also: startup management for HKCU/HKLM Run keys and both Startup folders with reversible backups,
 Recycle Bin statistics and emptying, and a background-process list where closing a process always
 asks first.
 
-### Hardware Monitor
-CPU (total and per-core), memory, GPU Engine utilisation, logical volumes and physical disks, and
-network adapters, refreshed on the configured interval.
+### Gaming Center
+Steam library discovery (`libraryfolders.vdf` and `appmanifest_*.acf`), manual entries, launching,
+and session tracking from the real game process, saved to SQLite. No overlays or injected hooks.
 
-Temperatures are **not** shown: reading them needs a kernel sensor driver. Installing one silently
-was rejected; the page states this.
+### Hardware Monitor
+CPU (total and per-core), memory, GPU Engine use, logical volumes, physical disks (with disk
+health) and network adapters, refreshed on your interval. Temperature is not shown because it
+needs a kernel sensor driver; the page says so.
 
 ### Driver Manager
-Read-only inventory joined from PnP devices (`Win32_PnPEntity` + driver file metadata) and
-`Win32_PnPSignedDriver`, plus a driver-only search through the Windows Update COM API
-(`Microsoft.Update.Session`, `DriverClass`/`IsDriver` filtering).
-
-Installing or backing up a driver is not automated: it requires elevation and an explicit user
-decision, and both are stated on the page.
+Read-only inventory from PnP device and signed-driver data, problem devices, and a driver-only
+search through Windows Update. Installing or backing up a driver is not automated; it needs
+elevation and your decision.
 
 ### Uninstaller
-Three-registry-view software inventory (64-bit, 32-bit, per-user) with de-duplication, launching the
-registered uninstaller (MSI `/X`, or the registered command line), and **evidence-based** leftover
-detection: a leftover is only reported when a concrete artifact matches the application's install
-location or publisher, never by guessing from the name.
+Installed programs from three registry views (64-bit, 32-bit, per-user), de-duplicated. Runs the
+program's own uninstaller. A leftover is reported only when a concrete file matches the install
+location, never by guessing from the name.
 
 ### Security Center
-Read-only audit: Defender status via `Get-MpComputerStatus`, firewall profiles from the registry,
-recent update history, UAC and SmartScreen state, startup review and privacy checks. Each finding
-links to the Windows settings page that can change it. NEXUS never silently disables Defender or
-the firewall.
+Read-only audit: Defender status, firewall profiles, recent updates, UAC and SmartScreen state,
+startup review and privacy settings. Each finding links to the Windows settings page that can
+change it. NEXUS never changes Defender or the firewall.
 
 ### Settings
-Monitoring target host and port, sample interval, history window, start-minimised, whether
-administrator-only cleanup locations are enumerated, storage paths, and an in-product capability
-matrix. Every setting is applied: the port selects a TCP probe (port `0` selects ICMP), the history
-window sizes the quality calculation, and both behaviour switches act on the real operation.
+Monitor host and port (port 0 = ICMP, a port = TCP), sample interval, history window, start
+minimised, admin-only cleanup locations, storage paths, and the in-product capability matrix.
 
-## Architecture in one paragraph
+## What it does not do
 
-`NEXUS.Core` holds models, pure calculations (`LinkQuality`, `RouteComparison`), formatting and the
-service interfaces. Six implementation projects provide the behaviour: `Infrastructure` (paths,
-logging, SQLite with `PRAGMA user_version` migrations, settings/history/profile stores),
-`Windows` (counters, WMI, cleanup, startup, processes, software, drivers), `Network` (diagnostics,
-latency, routing), `Gaming` (VDF parser, Steam, sessions), `Security` (PowerShell runner, audit).
-`NEXUS.App` is the WinUI 3 shell: a DI composition root, singleton view models, nine pages, a
-custom title bar and one telemetry service shared by every page.
+* No relay acceleration or tunnelling. The route comparison only measures.
+* No FPS counter, overlay or game injection.
+* No temperature sensors (needs a kernel driver, which is not installed).
+* No driver installation or backup.
+* No telemetry. The only network traffic is the probes you see in `ProbeCatalog`, a public-IP
+  lookup and the Windows Update query.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the dependency rules and data flow.
+## Validation
 
-## Requirements
+Observed on a clean GitHub Actions runner (`windows-latest`), where unsigned assemblies load:
 
-* Windows 10 1809 or later (developed on Windows 11 build 26300), x64.
-* .NET 10 SDK. The repository can use a project-local SDK in `.dotnet/` (see [BUILD.md](BUILD.md)).
-* No administrator rights to build or to run; elevation only affects specific operations
-  (machine-wide startup entries, Windows\Temp and Windows Update cache cleanup).
+* **Build:** Debug and Release, whole solution, 0 warnings, 0 errors.
+* **Tests:** 59 of 59 test cases passed in Debug and Release, 0 skipped (commit `4e540f2`, run
+  47861122512). See [TESTING.md](TESTING.md) for what the tests cover.
+* **UI:** all 9 pages opened through UI Automation with one screenshot each and 0 errors in the log
+  (run 48312048233, commit `26c49c4`). The screenshots above come from that run.
+* **Behaviour:** a scan and a settings save keep their completion text, and a changed interval
+  survived an app restart.
 
-## Build
+The release workflow rebuilds, re-tests and repackages every tagged version (`v*`), so each release
+zip is built from the tagged commit by the same pipeline.
+
+Not yet verified by a person at the screen: layout at other window sizes, keyboard order, and
+negative paths that need faulty hardware (a non-healthy disk, a machine with no GPU, closing a
+running process). The full runbook is in [VALIDATION.md](VALIDATION.md).
+
+This development PC cannot load its own unsigned builds (Smart App Control, `0x800711C7`), so
+nothing here was run locally on it. That is a machine policy, not a code defect.
+
+## Build from source
+
+Requirements: Windows 10 1809+ x64 and the **.NET 10 SDK**. No Visual Studio is required.
 
 ```bash
-export PATH="$PWD/.dotnet:$PATH"   # when using the project-local SDK
+# The repository may carry a project-local SDK in .dotnet/
+export PATH="$PWD/.dotnet:$PATH"
+
 dotnet build NEXUS.slnx -c Release
 dotnet test tests/NEXUS.Tests/NEXUS.Tests.csproj -c Debug
+dotnet publish src/NEXUS.App/NEXUS.App.csproj -c Release -o dist
+./scripts/package-portable.ps1 -Version 1.0.0
 ```
 
-The application output is `src/NEXUS.App/bin/<Configuration>/net10.0-windows10.0.19041.0/win-x64/NEXUS.App.exe`
-(self-contained, unpackaged).
+`dist/` is a self-contained, unpackaged deployment: copy it anywhere and run `NEXUS.App.exe`.
+See [BUILD.md](BUILD.md) for details and for the release steps.
 
 ## Documentation
 
+* [INSTALL.md](INSTALL.md) — download, first run, administrator-only features, removal, troubleshooting.
 * [ARCHITECTURE.md](ARCHITECTURE.md) — projects, dependency rules, data flow, persistence.
 * [ROADMAP.md](ROADMAP.md) — what is implemented, partial, planned and blocked, with reasons.
-* [BUILD.md](BUILD.md) — toolchain, versions, build and publish commands.
-* [TESTING.md](TESTING.md) — what the tests cover and how to run them.
+* [BUILD.md](BUILD.md) — toolchain, build, publish and release steps.
+* [TESTING.md](TESTING.md) — test coverage and how to run the suite.
+* [VALIDATION.md](VALIDATION.md) — validation runbook and results.
 * [SECURITY.md](SECURITY.md) — privilege model, destructive operations, data locations.
 * [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — NuGet dependencies and licences.
 * [CHANGELOG.md](CHANGELOG.md) — change history.
 
-## Scope statement
-
-NEXUS does not claim to reduce ping, boost FPS or route game traffic. It measures, reports and
-cleans up. Route acceleration would need relay infrastructure the project does not have, and
-temperature monitoring would need a kernel driver; both are documented as blocked rather than
-approximated.
+Data lives in `%LOCALAPPDATA%\NEXUS` (`data\nexus.db` and `logs\*.log`). Nothing is written
+outside it except the changes you explicitly ask for.

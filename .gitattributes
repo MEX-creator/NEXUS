@@ -1,0 +1,11 @@
+# Normalise text files, keep binary assets untouched.
+* text=auto
+
+*.png binary
+*.ico binary
+*.jpg binary
+*.zip binary
+*.xbf binary
+*.pri binary
+*.dll binary
+*.exe binary

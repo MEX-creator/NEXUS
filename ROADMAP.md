@@ -1,11 +1,12 @@
 # Roadmap
 
-> **Status: 0.1.0 builds, tests and renders on a clean CI runner.** Builds, the 59 test cases, the
-> nine rendered pages, the completion status messages and a setting that survived a restart were all
-> observed there (commit `4e540f2`, run 47861122512; results in [VALIDATION.md](VALIDATION.md)). The
-> portable package is `artifacts/NEXUS-0.1.0-portable-win-x64.zip` ([INSTALL.md](INSTALL.md)). Still
-> open: the checks that need a person at the screen, and the negative paths that need faulty
-> hardware. Everything below describes what exists in the frozen build, not a plan to extend it.
+> **Status: 1.0.0 is the first published release.** The feature set is the validated 0.1.0 build:
+> builds, the 59 test cases, the nine rendered pages, the completion status messages and a setting
+> that survived a restart were all observed on a clean CI runner (results in
+> [VALIDATION.md](VALIDATION.md)). The portable package is published on the GitHub Releases page as
+> `NEXUS-1.0.0-portable-win-x64.zip` ([INSTALL.md](INSTALL.md)). Still open: the checks that need a
+> person at the screen, and the negative paths that need faulty hardware. Everything below describes
+> what exists in the build, not a plan to extend it.
 
 Status vocabulary:
 
@@ -93,6 +94,13 @@ the test assembly for the application-control reason.
 ## Phase 9 — Documentation — Implemented
 
 This document set.
+
+## Phase 11 — Release 1.0.0 — Implemented
+
+Version 1.0.0: application icon, screenshots in `docs/screenshots/`, a tag-driven release workflow
+(`.github/workflows/release.yml`) that builds, tests, packages the portable zip and publishes the
+GitHub Release with its SHA-256 file, and a download-first README. The Network target-selector fix
+that was committed after the 0.1.0 freeze is included.
 
 ## Phase 10 — Validation and quality audit — Implemented (static only)
 

@@ -1,7 +1,10 @@
 # Independent validation runbook
 
-**Feature development is frozen at version 0.1.0.** This document exists so a validator with no
-knowledge of the project can run NEXUS and confirm, by observation, what actually works.
+**NEXUS 1.0.0 is the first published release; the feature set is the validated 0.1.0 build.** This
+document exists so a validator with no knowledge of the project can run NEXUS and confirm, by
+observation, what actually works. The automated part (build, 59 tests, nine-page UI smoke) is re-run
+for every tagged release by `.github/workflows/release.yml`; the records below are from the 0.1.0
+validation runs.
 
 Nothing in this runbook requires changing Smart App Control, Defender, firewall, UAC, memory
 integrity or any other security setting on the owner's main PC. Validation happens on a separate

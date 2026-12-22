@@ -12,12 +12,12 @@
 
 .EXAMPLE
     ./scripts/package-portable.ps1
-    ./scripts/package-portable.ps1 -Version 0.1.0
+    ./scripts/package-portable.ps1 -Version 1.0.0
 #>
 [CmdletBinding()]
 param(
     [string]$Source = 'dist',
-    [string]$Version = '0.1.0',
+    [string]$Version = '1.0.0',
     [string]$OutputDirectory = 'artifacts'
 )
 
@@ -105,9 +105,14 @@ Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -Compressi
 $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash
 $zipInfo = Get-Item $zip
 
+# Detect accidental modification and make the download verifiable without the release page.
+$checksumFile = Join-Path $OutputDirectory "$packageName.sha256"
+"$hash  $packageName.zip" | Set-Content -Path $checksumFile -Encoding ASCII
+
 Write-Host ''
 Write-Host "Package : $($zipInfo.FullName)"
 Write-Host "Files   : $($files.Count) (+ manifest)"
 Write-Host "Size    : $([math]::Round($zipInfo.Length / 1MB, 1)) MB compressed, $([math]::Round($bytes / 1MB, 1)) MB unpacked"
 Write-Host "SHA256  : $hash"
+Write-Host "Checksum: $checksumFile"
 Write-Host ''

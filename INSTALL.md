@@ -14,7 +14,8 @@ commercial product: no accounts, no telemetry, no updater, no background service
 
 ## Install (portable)
 
-1. Copy `NEXUS-0.1.0-portable-win-x64.zip` to the PC.
+1. Download `NEXUS-1.0.0-portable-win-x64.zip` (and its `.sha256` file) from the
+   [Releases page](https://github.com/MEX-creator/NEXUS/releases/latest) and copy it to the PC.
 2. Unpack it anywhere you can write, for example `C:\Users\<you>\Apps\NEXUS`. Do not unpack inside
    `Program Files`: the app needs no write access to its own folder, but Windows may block
    unverified executables there.
@@ -22,6 +23,15 @@ commercial product: no accounts, no telemetry, no updater, no background service
 
 That is the whole installation. There is no installer, no registry registration, no service and no
 start-up entry. Deleting the folder removes the application.
+
+To check the download was not changed in transit, compare the file hash with the published value:
+
+```powershell
+Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256
+Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
+```
+
+The two hashes must match.
 
 Optional: right-click `NEXUS.App.exe` → **Pin to Start** or **Send to → Desktop (create shortcut)**.
 If you want it in the Start menu, put a shortcut in
@@ -107,10 +117,12 @@ them), so they can be restored from Windows until the Recycle Bin is emptied.
 ## Verifying the package
 
 `PACKAGE-INFO.txt` inside the zip records the version, build time, file count and total size. The
-packaging script prints the SHA-256 of the zip:
+Release page also carries `NEXUS-1.0.0-portable-win-x64.sha256`, which the packaging script writes
+from the same hash it prints:
 
 ```powershell
-Get-FileHash .\NEXUS-0.1.0-portable-win-x64.zip -Algorithm SHA256
+Get-FileHash .\NEXUS-1.0.0-portable-win-x64.zip -Algorithm SHA256
+Get-Content .\NEXUS-1.0.0-portable-win-x64.sha256
 ```
 
 ## Troubleshooting

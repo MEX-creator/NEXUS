@@ -3,6 +3,37 @@
 All notable changes to NEXUS. The project follows a simple phase-based history; versions before
 1.0 are development snapshots.
 
+## [1.0.0] — 2026-12-22
+
+The first published release. Same feature set as the 0.1.0 validation build.
+
+### Added
+* **Application icon** — multi-size `.ico` (16–128 px) embedded in `NEXUS.App.exe` (dark rounded
+  square, cyan-to-blue accent bar, white N). Larger sizes are capped because the .NET SDK's icon
+  reader rejects PNG entries and any 256 px entry (`CS7065`).
+* **Screenshots in the repository** — `docs/screenshots/` holds the nine pages captured by the UI
+  smoke run on the clean CI runner; the README shows them.
+* **GitHub release pipeline** — `.github/workflows/release.yml` runs on a `v*` tag: Release build,
+  the test harness (fails on zero executed tests), publish, portable zip plus a `.sha256` checksum
+  file, and a GitHub Release whose notes come from this file. A manual run builds and packages
+  without publishing.
+* **Checksum file** — `scripts/package-portable.ps1` now writes
+  `NEXUS-<version>-portable-win-x64.sha256` next to the zip.
+* **Download section** — README now opens with the download, verification steps and screenshots;
+  `INSTALL.md` and `BUILD.md` describe both the download and the release flow.
+
+### Changed
+* Version raised to **1.0.0** in `Directory.Build.props`, `app.manifest`, the assembly version shown
+  in Settings and the packaging script default.
+
+### Fixed
+* **Network page: the target selector now shows the target that is really monitored.** The shared
+  monitor builds its probe from Settings with the id `primary`, which is not in the target
+  catalogue, so the selector fell back to the first entry while the state line showed the configured
+  target. The selector now matches on host, port and transport and inserts the active target when the
+  catalogue has no equivalent. Confirmed on the runner: selector reads “Cloudflare HTTPS
+  `1.1.1.1:443` (Tcp)”, the same endpoint as the state line (runs 48310552088 and 48312048233).
+
 ## [0.1.0] — unreleased, **frozen for independent validation on 2026-12-07**
 
 Feature development stopped at this point. Validation artifacts: `dist/` (Release publish, 448
