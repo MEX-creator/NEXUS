@@ -1,8 +1,8 @@
 # Third-party notices
 
-NEXUS is a personal-use project. It redistributes the following packages when self-contained output
-is published. Each entry lists the package, the version pinned in the project files, its licence and
-where it is used.
+NEXUS is released under the MIT licence (see [LICENSE](LICENSE)). It redistributes the following
+packages when self-contained output is published. Each entry lists the package, the version pinned
+in the project files, its licence and where it is used.
 
 | Package | Version | Licence | Used for |
 | --- | --- | --- | --- |

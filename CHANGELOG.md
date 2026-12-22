@@ -8,6 +8,8 @@ All notable changes to NEXUS. The project follows a simple phase-based history; 
 The first published release. Same feature set as the 0.1.0 validation build.
 
 ### Added
+* **MIT licence** — `LICENSE` at the repository root; the file is also placed in the portable
+  package, and the README and third-party notices state the licence.
 * **Application icon** — multi-size `.ico` (16–128 px) embedded in `NEXUS.App.exe` (dark rounded
   square, cyan-to-blue accent bar, white N). Larger sizes are capped because the .NET SDK's icon
   reader rejects PNG entries and any 256 px entry (`CS7065`).

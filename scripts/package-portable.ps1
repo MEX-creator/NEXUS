@@ -82,6 +82,7 @@ if ($missing.Count -gt 0) {
 }
 
 Copy-Item -Path (Join-Path $repo 'INSTALL.md') -Destination $staging -ErrorAction SilentlyContinue
+Copy-Item -Path (Join-Path $repo 'LICENSE') -Destination $staging -ErrorAction SilentlyContinue
 
 $files = Get-ChildItem -Path $staging -Recurse -File
 $bytes = ($files | Measure-Object Length -Sum).Sum

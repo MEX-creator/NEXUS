@@ -169,5 +169,10 @@ See [BUILD.md](BUILD.md) for details and for the release steps.
 * [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — NuGet dependencies and licences.
 * [CHANGELOG.md](CHANGELOG.md) — change history.
 
+## Licence
+
+NEXUS is released under the [MIT licence](LICENSE). Bundled third-party components keep their own
+licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 Data lives in `%LOCALAPPDATA%\NEXUS` (`data\nexus.db` and `logs\*.log`). Nothing is written
 outside it except the changes you explicitly ask for.
