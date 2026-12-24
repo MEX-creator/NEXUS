@@ -142,13 +142,21 @@ Observed on a clean GitHub Actions runner (`windows-latest`), where unsigned ass
 * **Behaviour:** the optimizer scan and the settings save kept their completion text, and an
   interval changed from 2 s to 5 s survived an app restart (`scanStatusMessage=True
   saveStatusMessage=True persisted=True logErrors=0`, run 51057173767).
+* **UI validation 1.1.0:** `scripts/ui-validation.ps1` ran the [VALIDATION.md](VALIDATION.md)
+  checks through UI Automation on the runner (commit `fb9f12a`, run 51576434166; app source equals
+  the `v1.1.0` tag). Result: 21 Pass, 5 Partial, 1 Not verified, 2 Fail. It found a defect in
+  closing a background process: the process exits and the history records it, but its row stays
+  in the list until a manual Refresh and the status line stays blank (checks 8 and 15, D2). The
+  other results and evidence are in [VALIDATION.md](VALIDATION.md). The validation job fails until
+  this defect is fixed.
 
 The release workflow rebuilds, re-tests and repackages every tagged version (`v*`), so each release
 zip is built from the tagged commit by the same pipeline.
 
-Not yet verified by a person at the screen: layout at other window sizes, keyboard order, and
-negative paths that need faulty hardware (a non-healthy disk, a machine with no GPU, closing a
-running process). The full runbook is in [VALIDATION.md](VALIDATION.md).
+Not yet verified by a person at the screen: layout at other window sizes and Enter/arrow-key
+navigation; and negative paths that need faulty hardware (a non-healthy disk, a machine with no
+GPU). The uninstall action itself was not run. The full runbook and results are in
+[VALIDATION.md](VALIDATION.md).
 
 The setup program was built and its version information and icon were checked locally, but it was
 not installed on any PC yet: install, Start menu entries and uninstall are not verified by a run.
