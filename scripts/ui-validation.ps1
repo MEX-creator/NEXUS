@@ -271,6 +271,19 @@ function Get-Buttons($root) {
     return @(Get-ElementsOfType $root $CT::Button)
 }
 
+# Texts plus button labels: page-render checks look for button captions such as 'Refresh'.
+function Get-PageTexts($root) {
+    $names = @()
+    $names += @(Get-Texts $root)
+    foreach ($b in @(Get-Buttons $root)) {
+        try {
+            $n = $b.Current.Name
+            if (-not [string]::IsNullOrWhiteSpace($n)) { $names += $n }
+        } catch {}
+    }
+    return @($names | Select-Object -Unique)
+}
+
 function Find-Button($root, [string]$pattern, [string]$exclude = '') {
     foreach ($b in @(Get-Buttons $root)) {
         try {
@@ -656,6 +669,7 @@ if ($null -eq $dashReady) { Write-Report 'WARN: Dashboard content did not appear
 $null = Wait-ForText -Pattern '1\.1\.1\.1:443 \(Tcp\)' -TimeoutSeconds 30
 Start-Sleep -Seconds 2
 $dashTexts = @(Get-Texts (Get-Root))
+$dashPageTexts = @(Get-PageTexts (Get-Root))
 $shotDash = Save-WindowShot '01-dashboard.png'
 Write-Report ('Dashboard text: ' + (($dashTexts | Select-Object -First 55) -join ' | '))
 
@@ -673,7 +687,7 @@ $conn = First-Match $dashTexts 'Mbps$|^No connected adapter$'
 $smokeOk = ($null -ne $handle -and $handle -ne [IntPtr]::Zero) -and $dbAfter -and ($null -ne $telLog)
 Add-Check '4' 'Smoke launch (alive, window title, DB created)' $(if ($smokeOk) { 'Pass' } else { 'Fail' }) "Window handle $handle, title '$title', profile $profileLabel; database existed before=$dbBefore, exists after=$dbAfter; log line: $telLog"
 
-$dashMissing = @(Get-Missing $dashTexts @('System overview', 'CPU', 'MEMORY', 'SYSTEM DRIVE', 'LATENCY', 'Connection quality', 'System status', 'Recommendations', 'Quick actions', 'Refresh readings', 'ACTIVE GAME', 'GRAPHICS', 'UPTIME', 'PACKET LOSS', 'JITTER'))
+$dashMissing = @(Get-Missing $dashPageTexts @('System overview', 'CPU', 'MEMORY', 'SYSTEM DRIVE', 'LATENCY', 'Connection quality', 'System status', 'Recommendations', 'Quick actions', 'Refresh readings', 'ACTIVE GAME', 'GRAPHICS', 'UPTIME', 'PACKET LOSS', 'JITTER'))
 $dashOk = ($null -ne $cpuValue) -and ($null -ne $memValue) -and ($null -ne $diskFree) -and ($null -ne $latValue) -and ($null -ne $targetValue) -and ($null -ne $overall) -and ($dashMissing.Count -eq 0)
 Add-Check '5' 'Dashboard renders real values' $(if ($dashOk) { 'Pass' } else { 'Partial' }) "CPU $cpuValue; memory $memValue; system drive $diskFree; latency $latValue to $targetValue; overall status '$overall'; adapter '$conn'; missing tokens: $(if ($dashMissing.Count -eq 0) { 'none' } else { $dashMissing -join ', ' }); screenshot 01-dashboard.png"
 Add-Check 'C1' 'Dashboard page renders (tiles, latency panel, game panel, sparkline, quick actions)' $(if ($dashMissing.Count -eq 0 -and $dashOk) { 'Pass' } else { 'Partial' }) "$($dashTexts.Count) text elements, $($null -ne $latValue), screenshot 01-dashboard.png"
@@ -702,7 +716,7 @@ try {
     Write-Report ('Network text: ' + (($netTexts | Select-Object -First 70) -join ' | '))
     $state = First-Match $netTexts '^(Monitoring .+|Not monitoring)$'
     $sample = First-Match $netTexts '^\d+ samples|^No samples yet'
-    $netMissing = @(Get-Missing $netTexts @('Measurement target', 'DNS resolution', 'Run DNS check', 'Network adapters', 'Connection', 'Route evaluation', 'Compare paths', 'Relay endpoints', 'Start monitoring', 'LATENCY', 'JITTER', 'PACKET LOSS', 'STATE'))
+    $netMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Measurement target', 'DNS resolution', 'Run DNS check', 'Network adapters', 'Connection', 'Route evaluation', 'Compare paths', 'Relay endpoints', 'Start monitoring', 'LATENCY', 'JITTER', 'PACKET LOSS', 'STATE'))
     Add-Check 'C2' 'Network Booster page renders (target list, metrics, diagnostics, route comparison)' $(if ($netReady -and $netMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 02-network.png; missing tokens: " + $(if ($netMissing.Count -eq 0) { 'none' } else { $netMissing -join ', ' }))
 
     $combos = @(Get-ElementsOfType (Get-Root) $CT::ComboBox)
@@ -800,20 +814,27 @@ function Find-CloseButtonForProcess([string]$pidText) {
     $cond = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $pidText)
     $pidEl = $root.FindFirst($TS::Descendants, $cond)
     if ($null -eq $pidEl) { return $null }
-    $walker = [System.Windows.Automation.TreeWalker]::RawViewWalker
-    $el = $pidEl
-    for ($i = 0; $i -lt 10; $i++) {
-        $el = $walker.GetParent($el)
-        if ($null -eq $el) { break }
+    try {
+        $pidRect = $pidEl.Current.BoundingRectangle
+        if ($pidRect.IsEmpty -or $pidRect.Width -le 0) { return $null }
+        $pidY = $pidRect.Top + ($pidRect.Height / 2)
+    } catch {
+        return $null
+    }
+    # WinUI panels (Grid) are not UI Automation nodes, so parent walking cannot isolate one row.
+    # Match the 'Close' button on the same visual row as the PID text instead.
+    $best = $null
+    $bestDelta = [double]::MaxValue
+    foreach ($b in @(Get-Buttons $root)) {
         try {
-            $closeButtons = @()
-            foreach ($b in @(Get-Buttons $el)) { try { if ($b.Current.Name -eq 'Close') { $closeButtons += $b } } catch {} }
-            if ($closeButtons.Count -gt 1) { break }
-            if ($closeButtons.Count -eq 1) {
-                foreach ($t in @(Get-Texts $el)) { if ($t -eq $pidText) { return $closeButtons[0] } }
-            }
+            if ($b.Current.Name -ne 'Close') { continue }
+            $r = $b.Current.BoundingRectangle
+            if ($r.IsEmpty -or $r.Width -le 0) { continue }
+            $delta = [math]::Abs(($r.Top + ($r.Height / 2)) - $pidY)
+            if ($delta -lt $bestDelta) { $bestDelta = $delta; $best = $b }
         } catch {}
     }
+    if ($null -ne $best -and $bestDelta -le 12) { return $best }
     return $null
 }
 
@@ -833,7 +854,7 @@ try {
     $startupSummary = First-Match $optTexts0 '^\d+ of \d+ enabled|^No startup entries found'
     $recycleText = First-Match $optTexts0 '^\d+ items .* B$|Unavailable for this account'
     Write-Report "Privilege: '$privText'; startup: '$startupSummary'; recycle bin: '$recycleText'"
-    $optMissing = @(Get-Missing $optTexts0 @('Cleanup preview', 'Startup applications', 'Recycle Bin', 'Background applications', 'Operation history', 'Scan', 'Refresh'))
+    $optMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Cleanup preview', 'Startup applications', 'Recycle Bin', 'Background applications', 'Operation history', 'Scan', 'Refresh'))
     Add-Check 'C4' 'System Optimizer page renders (scan, startup, Recycle Bin, processes, history)' $(if ($optReady -and $optMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 04-optimizer.png; privilege '$privText'; startup '$startupSummary'; missing tokens: " + $(if ($optMissing.Count -eq 0) { 'none' } else { $optMissing -join ', ' }))
 
     # Scan with administrator locations OFF (default settings)
@@ -903,7 +924,7 @@ try {
             $confirm = $null
             $deadline = (Get-Date).AddSeconds(12)
             do { Start-Sleep -Milliseconds 300; $confirm = Find-ButtonAnywhere '^Close application$' } while ($null -eq $confirm -and (Get-Date) -lt $deadline)
-            $dialogTitle = Wait-ForProcessText -Pattern '^Close powershell\?$' -TimeoutSeconds 4
+            $dialogTitle = Wait-ForProcessText -Pattern 'Close powershell|will be asked to close' -TimeoutSeconds 5
             Write-Report "Close confirmation dialog title: '$dialogTitle'"
             if ($null -ne $confirm -and $null -ne $dialogTitle) {
                 [void](Invoke-Element $confirm)
@@ -952,7 +973,7 @@ try {
     $hwTexts = @(Get-Texts (Get-Root))
     Save-WindowShot '05-hardware.png' | Out-Null
     Write-Report ('Hardware text: ' + (($hwTexts | Select-Object -First 70) -join ' | '))
-    $hwMissing = @(Get-Missing $hwTexts @('MACHINE', 'PROCESSOR', 'MEMORY', 'UPTIME', 'CPU', 'Graphics', 'Storage', 'Network adapters', 'Refresh'))
+    $hwMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('MACHINE', 'PROCESSOR', 'MEMORY', 'UPTIME', 'CPU', 'Graphics', 'Storage', 'Network adapters', 'Refresh'))
     Add-Check 'C5' 'Hardware Monitor page renders (tables, disk health, adapters)' $(if ($hwReady -and $hwMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 05-hardware.png; missing tokens: " + $(if ($hwMissing.Count -eq 0) { 'none' } else { $hwMissing -join ', ' }))
     foreach ($d in $script:diskRows) {
         $hit = First-Match $hwTexts ([regex]::Escape([string]$d.FriendlyName))
@@ -977,7 +998,9 @@ try {
     Write-Report "ERROR in Hardware section: $($_.Exception.Message)"
 }
 $allDisksHealthy = (@($script:diskRows | Where-Object { $_.HealthStatus -ne 'Healthy' }).Count -eq 0)
-Add-Check '9' 'Hardware tables and disk health' $(if ($hwReady) { 'Partial' } else { 'Fail' }) "disks: $($hwModelTexts -join ' ; '); health texts on page: $($healthTexts -join ', '); refresh status '$hwStatus'; GPU: Windows reports '$($script:videoInfo -join ', ')', page shows '$hwGpuName', empty state shown=$noGpuState"
+$hwTablesShown = ($hwModelTexts.Count -eq $script:diskRows.Count -and @($hwModelTexts | Where-Object { $_ -notmatch '-> shown$' }).Count -eq 0)
+$hwOk = $hwReady -and ($hwMissing.Count -eq 0) -and $hwTablesShown -and ($healthTexts.Count -ge 1) -and ($hwStatus -match '^Captured at ') -and ($noGpuState -or $null -ne $hwGpuName)
+Add-Check '9' 'Hardware tables and disk health' $(if ($hwOk) { 'Pass' } elseif ($hwReady) { 'Partial' } else { 'Fail' }) "disks: $($hwModelTexts -join ' ; '); health texts on page: $($healthTexts -join ', '); refresh status '$hwStatus'; GPU: Windows reports '$($script:videoInfo -join ', ')', page shows '$hwGpuName', empty state shown=$noGpuState"
 Add-Check '16' 'D3 disk health colours' 'Partial' "Get-PhysicalDisk health: $(($script:diskRows | ForEach-Object { "$($_.FriendlyName)=$($_.HealthStatus)/$($_.OperationalStatus)" }) -join '; '); page health texts: $($healthTexts -join ', '); screenshot 05-hardware.png; every disk on this machine is healthy, so the non-healthy colour path was not reachable"
 if ($noGpuState) {
     Add-Check '17' 'D4 GPU empty state' 'Pass' "The page showed 'No graphics adapter was reported by Windows' (Windows reported no video controller)."
@@ -996,7 +1019,7 @@ try {
     $drvTexts = @(Get-Texts (Get-Root))
     Save-WindowShot '06-drivers.png' | Out-Null
     Write-Report ("Drivers: summary='$drvSummary'; text: " + (($drvTexts | Select-Object -First 30) -join ' | '))
-    $drvMissing = @(Get-Missing $drvTexts @('Installed drivers', 'Device identifiers', 'Windows Update', 'Check Windows Update', 'Refresh inventory'))
+    $drvMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Installed drivers', 'Device identifiers', 'Windows Update', 'Check Windows Update', 'Refresh inventory'))
     Add-Check 'C6' 'Driver Manager page renders (inventory, identifiers, Windows Update)' $(if ($drvReady -and $drvMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 06-drivers.png; summary '$drvSummary'; missing tokens: " + $(if ($drvMissing.Count -eq 0) { 'none' } else { $drvMissing -join ', ' }))
 
     # Busy state: refresh inventory and poll the button
@@ -1012,9 +1035,9 @@ try {
         Start-Sleep -Milliseconds 500
     }
     $drvTextsAfter = @(Get-Texts (Get-Root))
-    $drvRefreshStatus = First-Match $drvTextsAfter 'elevated|administrator rights|denied access'
+    $drvRefreshStatus = First-Match @($drvTextsAfter | Where-Object { $_ -notmatch '^ELEVATED$|^Running elevated' }) 'elevated|administrator rights|denied access'
     $drvSummary2 = First-Match $drvTextsAfter 'devices.*signed drivers.*reporting a problem'
-    Write-Report "Driver inventory refresh: clicked=$drvRefreshClicked disabledWhileRunning=$drvDisabled summary='$drvSummary2' status line text='$drvRefreshStatus'"
+    Write-Report "Driver inventory refresh: clicked=$drvRefreshClicked disabledWhileRunning=$drvDisabled summary='$drvSummary2' status line text='$drvRefreshStatus' (the elevation hint is only set for a standard user)"
 
     # Windows Update driver search
     $drvTextsBefore = @(Get-Texts (Get-Root))
@@ -1052,21 +1075,40 @@ try {
     $unTexts = @(Get-Texts (Get-Root))
     Save-WindowShot '07-uninstaller.png' | Out-Null
     Write-Report ("Uninstaller: summary='$unSummary'; sample: " + (($unTexts | Select-Object -First 25) -join ' | '))
-    $unMissing = @(Get-Missing $unTexts @('Installed applications', 'Details', 'Uninstall', 'Scan for leftovers', 'LEFTOVERS'))
+    $unMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Installed applications', 'Details', 'Uninstall', 'Scan for leftovers', 'LEFTOVERS'))
     Add-Check 'C7' 'Uninstaller page renders (inventory, details, uninstall, leftovers)' $(if ($unReady -and $unMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 07-uninstaller.png; summary '$unSummary'; missing tokens: " + $(if ($unMissing.Count -eq 0) { 'none' } else { $unMissing -join ', ' }))
 
+    # The navigation rail is also made of ListItems; pick the first list row in the content area.
+    $navWidth = 120
+    try {
+        $navRights = @(Get-ElementsOfType (Get-Root) $CT::ListItem | Where-Object {
+            try { $_.Current.Name -match '^(Dashboard|Gaming Center|Network Booster|System Optimizer|Hardware Monitor|Driver Manager|Uninstaller|Security Center|Settings)$' -and $_.Current.BoundingRectangle.Left -lt 100 } catch { $false }
+        } | ForEach-Object { $_.Current.BoundingRectangle.Right })
+        if ($navRights.Count -gt 0) { $navWidth = [math]::Max($navWidth, ($navRights | Measure-Object -Maximum).Maximum) }
+    } catch {}
+    $pickedName = $null
     foreach ($it in @(Get-ElementsOfType (Get-Root) $CT::ListItem)) {
         try {
-            if (-not [string]::IsNullOrWhiteSpace($it.Current.Name)) {
-                $sp = $null
-                if ($it.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$sp)) { $sp.Select(); $selDone = $true; break }
+            $rect = $it.Current.BoundingRectangle
+            if ($rect.IsEmpty -or $rect.Width -le 0 -or $rect.Left -lt $navWidth) { continue }
+            if ([string]::IsNullOrWhiteSpace($it.Current.Name)) { continue }
+            $sp = $null
+            if ($it.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$sp)) {
+                $sp.Select()
+                $pickedName = $it.Current.Name
+                $selDone = $true
+                break
             }
         } catch {}
     }
-    Start-Sleep -Seconds 1
-    $unTexts2 = @(Get-Texts (Get-Root))
-    $detail = First-Match $unTexts2 '^Version:'
-    Write-Report ("Selected first application: $selDone; details: '" + ($detail -replace '\s*\r?\n\s*', ' / ') + "'")
+    if ($selDone) {
+        $deadline = (Get-Date).AddSeconds(6)
+        do {
+            Start-Sleep -Milliseconds 300
+            $detail = First-Match @(Get-Texts (Get-Root)) '^Version:'
+        } while ($null -eq $detail -and (Get-Date) -lt $deadline)
+    }
+    Write-Report ("Selected first application '$pickedName': $selDone; details: '" + ($detail -replace '\s*\r?\n\s*', ' / ') + "'")
     if (Click-Button -Pattern '^Scan for leftovers$' -TimeoutSeconds 8) {
         $loSummary = Wait-ForText -Pattern 'still registered as installed|verified remnant' -TimeoutSeconds 25
     }
@@ -1074,7 +1116,7 @@ try {
 } catch {
     Write-Report "ERROR in Uninstaller section: $($_.Exception.Message)"
 }
-Add-Check '10' 'Software inventory and uninstall' 'Partial' "inventory: '$unSummary'; first program selected=$selDone; details: '$(($detail -replace '\s*\r?\n\s*', ' / '))'; leftover scan: '$loSummary'; the uninstall itself was not run: it starts a third-party uninstaller and changes the shared runner"
+Add-Check '10' 'Software inventory and uninstall' 'Partial' "inventory: '$unSummary'; first program selected=$selDone ('$pickedName'); details: '$(($detail -replace '\s*\r?\n\s*', ' / '))'; leftover scan: '$loSummary'; the uninstall itself was not run: it starts a third-party uninstaller and changes the shared runner"
 
 # ---------------------------------------------------------------- Security Center
 
@@ -1090,7 +1132,7 @@ try {
     $openSettingsCount = @(Get-Buttons (Get-Root) | Where-Object { try { $_.Current.Name -eq 'Open Windows settings' } catch { $false } }).Count
     Write-Report "Security audit: summary='$secSummary' time='$secDate' findings with settings links=$openSettingsCount"
     Write-Report ('Security text: ' + (($secTexts | Select-Object -First 40) -join ' | '))
-    $secMissing = @(Get-Missing $secTexts @('Findings', 'Privacy settings', 'Run audit'))
+    $secMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Findings', 'Privacy settings', 'Run audit'))
     Add-Check 'C8' 'Security Center page renders (findings, privacy rows, audit)' $(if ($secReady -and $secMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 08-security.png; summary '$secSummary'; findings with links $openSettingsCount; missing tokens: " + $(if ($secMissing.Count -eq 0) { 'none' } else { $secMissing -join ', ' }))
 
     # D5: 20 refreshes of the security audit, with the process handle count after each one
@@ -1154,7 +1196,7 @@ try {
     Write-Report "Version text: '$versionText'"
     $toggleInfo = @(Get-ToggleInfo (Get-Root))
     Write-Report ('Toggles on Settings: ' + (($toggleInfo | ForEach-Object { "$($_.Name) [$($_.Type)] = $($_.State)" }) -join ' | '))
-    $settingsMissing = @(Get-Missing $settingsTexts @('Monitoring target', 'Application behaviour', 'Storage', 'Capability status', 'Save and restart monitoring', 'Restore defaults', 'Data directory', 'Log directory', 'Database'))
+    $settingsMissing = @(Get-Missing @(Get-PageTexts (Get-Root)) @('Monitoring target', 'Application behaviour', 'Storage', 'Capability status', 'Save and restart monitoring', 'Restore defaults', 'Data directory', 'Log directory', 'Database'))
     Add-Check 'C9' 'Settings page renders (target, behaviour, storage, capability matrix)' $(if ($settingsReady -and $settingsMissing.Count -eq 0) { 'Pass' } else { 'Partial' }) ("screenshot 09-settings.png; version '$versionText'; missing tokens: " + $(if ($settingsMissing.Count -eq 0) { 'none' } else { $settingsMissing -join ', ' }))
 
     # (a) TCP 443 and a 1 s interval
@@ -1364,12 +1406,12 @@ if ($scanStatus -match 'Scan finished in') { $d1Parts += "Optimizer scan: '$scan
 if ($secSummary) { $d1Parts += "Security audit summary: '$secSummary'" }
 if ($hwStatus -match 'Captured at') { $d1Parts += "Hardware refresh: '$hwStatus'" }
 if ($dashMsgAfterSpace) { $d1Parts += "Dashboard refresh (Space key): '$dashMsgAfterSpace'" }
-if ($drvSummary) { $d1Parts += "Drivers refresh: inventory summary '$drvSummary', status line text '$drvRefreshStatus' (the runner is elevated, so the standard-user elevation hint is not shown)" }
+if ($drvSummary) { $d1Parts += "Drivers refresh: inventory summary '$drvSummary', " + $(if ($null -ne $drvRefreshStatus) { "status line '$drvRefreshStatus'" } else { 'status line empty (the elevation hint is only set for a standard user; the runner is elevated)' }) }
 $d1Result = 'Partial'
 if ($msgA -match 'Settings saved' -and $scanStatus -match 'Scan finished in' -and $secSummary -and $hwStatus -match 'Captured at') { $d1Result = 'Pass' }
 Add-Check '14' 'D1 status messages' $d1Result (($d1Parts -join '; ') + "; process close status line: '$($script:d2Status)' (see check 15)")
 
-Add-Check 'X1' 'Status line shows the outcome of the operation' $(if ($d1Result -eq 'Pass') { 'Pass' } else { 'Partial' }) ($d1Parts -join '; ')
+Add-Check 'X1' 'Status line shows the outcome of the operation' $(if ($d1Result -eq 'Pass' -and $null -ne $script:d2Status) { 'Pass' } elseif ($d1Result -eq 'Pass') { 'Partial' } else { 'Partial' }) (($d1Parts -join '; ') + "; process close (D2) status line: '$($script:d2Status)' (see check 15)")
 $busyEvidence = "Optimizer Scan disabled while running: $scanDisabledSeen; Drivers Refresh inventory disabled while running: $drvDisabled; Drivers Check Windows Update disabled while running: $wuDisabled"
 Add-Check 'X2' 'Busy states disable the action that is running' $(if ($scanDisabledSeen -or $drvDisabled -or $wuDisabled) { 'Pass' } else { 'Partial' }) $busyEvidence
 $gamingEmpty = (@(All-Matches $gamingTexts 'No games detected|No sessions recorded yet').Count -ge 2)
