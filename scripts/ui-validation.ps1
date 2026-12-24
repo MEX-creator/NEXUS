@@ -837,6 +837,35 @@ function Scroll-PageToEnd {
     }
 }
 
+# Text elements with their current on-screen rectangles.
+function Get-PageTextElements {
+    $out = @()
+    $root = Get-Root
+    if ($null -eq $root) { return $out }
+    foreach ($t in @(Get-ElementsOfType $root $CT::Text)) {
+        try {
+            $n = $t.Current.Name
+            if (-not [string]::IsNullOrWhiteSpace($n)) {
+                $r = $t.Current.BoundingRectangle
+                $out += [pscustomobject]@{ Name = $n; Top = $r.Top; Bottom = $r.Bottom; Left = $r.Left; Width = $r.Width }
+            }
+        } catch {}
+    }
+    return $out
+}
+
+# True when a visible process-list row shows the given process name and PID text on one line.
+function Test-ProcessRowListed([string]$processName, [string]$pidText) {
+    $els = @(Get-PageTextElements)
+    foreach ($p in @($els | Where-Object { $_.Name -eq $pidText -and $_.Width -gt 0 })) {
+        $py = ($p.Top + $p.Bottom) / 2
+        foreach ($e in $els) {
+            if ($e.Name -eq $processName -and $e.Width -gt 0 -and [math]::Abs((($e.Top + $e.Bottom) / 2) - $py) -le 14) { return $true }
+        }
+    }
+    return $false
+}
+
 function Find-CloseButtonForProcess([string]$pidText) {
     $root = Get-Root
     if ($null -eq $root) { return $null }
@@ -887,7 +916,7 @@ $optReady = $false
 $scanClicked = $false; $scanDisabledSeen = $false; $scanStatus = $null; $scanSummary = $null; $scanWinPaths = @(); $removableOff = 0
 $cleanupClicked = $false; $cleanupConfirmSeen = $false; $cleanupSummary = $null; $cleanupError = $null; $cleanupHistory = $false
 $helper = $null; $helperPid = $null; $pidShown = $null; $dialogTitle = $null
-$script:d2Gone = $false; $script:d2Status = $null
+$script:d2Gone = $false; $script:d2Status = $null; $script:d2After = 'not reached'
 try {
     $optReady = Open-Page 'System Optimizer' 'Background applications' 30
     Start-Sleep -Seconds 3
@@ -979,8 +1008,8 @@ try {
                 do {
                     Start-Sleep -Milliseconds 700
                     try { $helper.Refresh(); $exited = $helper.HasExited } catch { $exited = $true }
-                    $still = Find-ByName (Get-Root) ([string]$helperPid)
-                    if ($exited -and $null -eq $still) { $gone = $true; break }
+                    $rowStill = Test-ProcessRowListed 'powershell' ([string]$helperPid)
+                    if ($exited -and -not $rowStill) { $gone = $true; break }
                 } while ((Get-Date) -lt $deadline)
                 Start-Sleep -Milliseconds 800
                 $deadline = (Get-Date).AddSeconds(10)
@@ -991,7 +1020,21 @@ try {
                 } while ($null -ne $busyText -and (Get-Date) -lt $deadline)
                 $script:d2Status = First-Match $optTexts3 '^powershell closed\.$|did not close'
                 $script:d2Gone = $gone
-                Write-Report "After close: helperExited=$exited; PID still listed=$($null -ne (Find-ByName (Get-Root) ([string]$helperPid))); status line text='$($script:d2Status)'"
+                Save-WindowShot '04e-optimizer-after-close.png' | Out-Null
+                $pidNamed = @(Get-PageTextElements | Where-Object { $_.Name -eq [string]$helperPid })
+                $psNamed = @(Get-PageTextElements | Where-Object { $_.Name -eq 'powershell' })
+                $livePid = '(none)'
+                try {
+                    $lp = Get-Process -Id $helperPid -ErrorAction SilentlyContinue
+                    if ($null -ne $lp) { $livePid = "$($lp.ProcessName) PID $($lp.Id)" }
+                } catch {}
+                $rowTexts = @()
+                $onPid = @($pidNamed | Where-Object { $_.Width -gt 0 })
+                if ($onPid.Count -gt 0) {
+                    $rowTexts = @(Get-PageTextElements | Where-Object { $_.Width -gt 0 -and [math]::Abs($_.Top - $onPid[0].Top) -lt 16 } | ForEach-Object { $_.Name } | Select-Object -Unique)
+                }
+                $script:d2After = "helper exited=$exited; powershell row with PID $helperPid still listed=$(Test-ProcessRowListed 'powershell' ([string]$helperPid)); text elements named '$helperPid': $($pidNamed.Count); text elements named 'powershell': $($psNamed.Count); row text at the PID position: $(if ($rowTexts.Count -gt 0) { $rowTexts -join ' / ' } else { '(none on screen)' }); live process with PID $helperPid now: $livePid; screenshot 04e-optimizer-after-close.png"
+                Write-Report ("After close: " + $script:d2After + "; status line text='$($script:d2Status)'")
             } elseif ($null -ne $confirm) {
                 $cancel = Find-ButtonAnywhere '^Cancel$'
                 if ($null -ne $cancel) { [void](Invoke-Element $cancel) }
@@ -1005,7 +1048,7 @@ try {
 $optResult = 'Partial'
 if ($scanClicked -and $scanSummary -and ($removableOff -eq 0 -or $cleanupSummary -or $cleanupError)) { $optResult = 'Pass' }
 Add-Check '7' 'Optimizer scan -> cleanup -> history' $optResult "scan: '$scanStatus' / '$scanSummary' (Windows paths listed with administrator locations off: $($scanWinPaths.Count)); cleanup: clicked=$cleanupClicked confirmDialog=$cleanupConfirmSeen result='$cleanupSummary' error='$cleanupError'; history delete entries shown: $cleanupHistory; scan disabled while running: $scanDisabledSeen"
-$procEvidence = "background list showed helper powershell PID ${helperPid}: $($null -ne $pidShown); close dialog: '$dialogTitle'; removed from list without manual refresh: $($script:d2Gone); status line after close: '$($script:d2Status)'"
+$procEvidence = "background list showed helper powershell PID ${helperPid}: $($null -ne $pidShown); close dialog: '$dialogTitle'; removed from list without manual refresh: $($script:d2Gone); status line after close: '$($script:d2Status)'; after close: $($script:d2After)"
 Add-Check '8' 'Processes list and close' $(if ($script:d2Gone) { 'Pass' } else { 'Fail' }) $procEvidence
 Add-Check '15' 'D2 process list refresh' $(if (-not $script:d2Gone -and $null -eq $helperPid) { 'Not verified' } elseif ($script:d2Gone -and $script:d2Status) { 'Pass' } elseif ($script:d2Gone) { 'Partial' } else { 'Fail' }) $procEvidence
 
