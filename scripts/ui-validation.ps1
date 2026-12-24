@@ -808,15 +808,53 @@ Add-Check '6' 'Network diagnostics and monitoring' $(if ($netPass) { 'Pass' } el
 
 # ---------------------------------------------------------------- System Optimizer
 
+# Scroll the page (the largest vertically scrollable area) to its end so rows below the fold
+# get real on-screen rectangles; off-screen elements report an empty rectangle.
+function Scroll-PageToEnd {
+    $root = Get-Root
+    if ($null -eq $root) { return $false }
+    try {
+        $cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsScrollPatternAvailableProperty, $true)
+        $candidates = @()
+        foreach ($e in $root.FindAll($TS::Descendants, $cond)) {
+            try {
+                $sp = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref]$sp)) {
+                    if ($sp.Current.VerticallyScrollable) {
+                        $h = 0
+                        try { $h = $e.Current.BoundingRectangle.Height } catch {}
+                        $candidates += [pscustomobject]@{ Element = $e; Pattern = $sp; Height = $h }
+                    }
+                }
+            } catch {}
+        }
+        if ($candidates.Count -eq 0) { return $false }
+        $target = $candidates | Sort-Object -Property Height -Descending | Select-Object -First 1
+        $target.Pattern.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
+        return $true
+    } catch {
+        return $false
+    }
+}
+
 function Find-CloseButtonForProcess([string]$pidText) {
     $root = Get-Root
     if ($null -eq $root) { return $null }
     $cond = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $pidText)
-    $pidEl = $root.FindFirst($TS::Descendants, $cond)
-    if ($null -eq $pidEl) { return $null }
+    $found = $root.FindAll($TS::Descendants, $cond)
+    $pidEl = $null
+    foreach ($e in $found) {
+        try {
+            $r = $e.Current.BoundingRectangle
+            if (-not $r.IsEmpty -and $r.Width -gt 0 -and $r.Height -gt 0) { $pidEl = $e; break }
+        } catch {}
+    }
+    if ($null -eq $pidEl) {
+        Write-Report "Close button match: no PID text element with an on-screen rectangle (matches: $($found.Count))."
+        return $null
+    }
     try {
         $pidRect = $pidEl.Current.BoundingRectangle
-        if ($pidRect.IsEmpty -or $pidRect.Width -le 0) { return $null }
         $pidY = $pidRect.Top + ($pidRect.Height / 2)
     } catch {
         return $null
@@ -825,15 +863,21 @@ function Find-CloseButtonForProcess([string]$pidText) {
     # Match the 'Close' button on the same visual row as the PID text instead.
     $best = $null
     $bestDelta = [double]::MaxValue
+    $closeCount = 0
+    $withRect = 0
     foreach ($b in @(Get-Buttons $root)) {
         try {
             if ($b.Current.Name -ne 'Close') { continue }
+            $closeCount++
             $r = $b.Current.BoundingRectangle
             if ($r.IsEmpty -or $r.Width -le 0) { continue }
+            $withRect++
             $delta = [math]::Abs(($r.Top + ($r.Height / 2)) - $pidY)
             if ($delta -lt $bestDelta) { $bestDelta = $delta; $best = $b }
         } catch {}
     }
+    $deltaText = if ($bestDelta -eq [double]::MaxValue) { 'n/a' } else { ('{0:N1}' -f $bestDelta) }
+    Write-Report "Close button match: PID text at y=$([int]$pidY), Close buttons $closeCount (with rectangle $withRect), nearest delta $deltaText px."
     if ($null -ne $best -and $bestDelta -le 12) { return $best }
     return $null
 }
@@ -917,8 +961,10 @@ try {
     $pidShown = Wait-ForText -Pattern ('^' + $helperPid + '$') -TimeoutSeconds 25
     Write-Report "Helper PID $helperPid shown in the background list after Refresh: $($null -ne $pidShown)"
     if ($null -ne $pidShown) {
+        $scrolled = Scroll-PageToEnd
+        Start-Sleep -Milliseconds 700
         $closeBtn = Find-CloseButtonForProcess ([string]$helperPid)
-        Write-Report "Row 'Close' button found for PID ${helperPid}: $($null -ne $closeBtn)"
+        Write-Report "Page scrolled for the process row: $scrolled; row 'Close' button found for PID ${helperPid}: $($null -ne $closeBtn)"
         if ($null -ne $closeBtn) {
             [void](Invoke-Element $closeBtn)
             $confirm = $null
