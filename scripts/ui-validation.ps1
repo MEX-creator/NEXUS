@@ -998,11 +998,12 @@ try {
             for ($s = 0; $s -le 20; $s++) {
                 $closeBtn = Find-CloseButtonForProcess ([string]$helperPid)
                 if ($null -ne $closeBtn) { break }
-                $moved = $false
-                try { $moved = $scroller.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::LargeIncrement) } catch {}
+                $before = $scroller.Current.VerticalScrollPercent
+                try { $scroller.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::LargeIncrement) } catch {}
+                Start-Sleep -Milliseconds 400
+                $after = $scroller.Current.VerticalScrollPercent
                 $scrollSteps++
-                Start-Sleep -Milliseconds 350
-                if (-not $moved) { break }
+                if ([math]::Abs($after - $before) -lt 0.5) { break }
             }
         }
         [void](Find-CloseButtonForProcess ([string]$helperPid) -Log)
