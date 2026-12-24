@@ -808,11 +808,11 @@ Add-Check '6' 'Network diagnostics and monitoring' $(if ($netPass) { 'Pass' } el
 
 # ---------------------------------------------------------------- System Optimizer
 
-# Scroll the page (the largest vertically scrollable area) to its end so rows below the fold
-# get real on-screen rectangles; off-screen elements report an empty rectangle.
-function Scroll-PageToEnd {
+# The scroll pattern of the page (the largest vertically scrollable area). Rows below the fold
+# report an empty rectangle, so the caller scrolls in steps until the wanted row is on screen.
+function Get-PageScroller {
     $root = Get-Root
-    if ($null -eq $root) { return $false }
+    if ($null -eq $root) { return $null }
     try {
         $cond = New-Object System.Windows.Automation.PropertyCondition($AE::IsScrollPatternAvailableProperty, $true)
         $candidates = @()
@@ -828,12 +828,10 @@ function Scroll-PageToEnd {
                 }
             } catch {}
         }
-        if ($candidates.Count -eq 0) { return $false }
-        $target = $candidates | Sort-Object -Property Height -Descending | Select-Object -First 1
-        $target.Pattern.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
-        return $true
+        if ($candidates.Count -eq 0) { return $null }
+        return ($candidates | Sort-Object -Property Height -Descending | Select-Object -First 1).Pattern
     } catch {
-        return $false
+        return $null
     }
 }
 
@@ -866,7 +864,7 @@ function Test-ProcessRowListed([string]$processName, [string]$pidText) {
     return $false
 }
 
-function Find-CloseButtonForProcess([string]$pidText) {
+function Find-CloseButtonForProcess([string]$pidText, [switch]$Log) {
     $root = Get-Root
     if ($null -eq $root) { return $null }
     $cond = New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $pidText)
@@ -879,7 +877,7 @@ function Find-CloseButtonForProcess([string]$pidText) {
         } catch {}
     }
     if ($null -eq $pidEl) {
-        Write-Report "Close button match: no PID text element with an on-screen rectangle (matches: $($found.Count))."
+        if ($Log) { Write-Report "Close button match: no PID text element with an on-screen rectangle (matches: $($found.Count))." }
         return $null
     }
     try {
@@ -906,7 +904,7 @@ function Find-CloseButtonForProcess([string]$pidText) {
         } catch {}
     }
     $deltaText = if ($bestDelta -eq [double]::MaxValue) { 'n/a' } else { ('{0:N1}' -f $bestDelta) }
-    Write-Report "Close button match: PID text at y=$([int]$pidY), Close buttons $closeCount (with rectangle $withRect), nearest delta $deltaText px."
+    if ($Log) { Write-Report "Close button match: PID text at y=$([int]$pidY), Close buttons $closeCount (with rectangle $withRect), nearest delta $deltaText px." }
     if ($null -ne $best -and $bestDelta -le 12) { return $best }
     return $null
 }
@@ -982,18 +980,33 @@ try {
     } else { Write-Report 'Cleanup skipped: the scan found no removable items.' }
 
     # D2: close a process from the background list and watch the list refresh
-    $helper = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', '$a = New-Object byte[] 500MB; for($i=0;$i -lt $a.Length;$i+=4096){$a[$i]=1}; Start-Sleep -Seconds 900') -PassThru -WindowStyle Hidden
-    Start-Sleep -Seconds 3
+    # 1.2 GB working set: the list is ordered by working set, so the helper stays near the top rows.
+    $helper = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-Command', '$a = New-Object byte[] 1200MB; for($i=0;$i -lt $a.Length;$i+=4096){$a[$i]=1}; Start-Sleep -Seconds 900') -PassThru -WindowStyle Hidden
+    Start-Sleep -Seconds 5
     $helperPid = $helper.Id
     Write-Report "Started helper powershell.exe PID $helperPid for the close-process check."
     $refreshed = Click-Button -Pattern '^Refresh$' -TimeoutSeconds 8
     $pidShown = Wait-ForText -Pattern ('^' + $helperPid + '$') -TimeoutSeconds 25
     Write-Report "Helper PID $helperPid shown in the background list after Refresh: $($null -ne $pidShown)"
     if ($null -ne $pidShown) {
-        $scrolled = Scroll-PageToEnd
-        Start-Sleep -Milliseconds 700
-        $closeBtn = Find-CloseButtonForProcess ([string]$helperPid)
-        Write-Report "Page scrolled for the process row: $scrolled; row 'Close' button found for PID ${helperPid}: $($null -ne $closeBtn)"
+        $closeBtn = $null
+        $scrollSteps = 0
+        $scroller = Get-PageScroller
+        if ($null -ne $scroller) {
+            try { $scroller.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0) } catch {}
+            Start-Sleep -Milliseconds 500
+            for ($s = 0; $s -le 20; $s++) {
+                $closeBtn = Find-CloseButtonForProcess ([string]$helperPid)
+                if ($null -ne $closeBtn) { break }
+                $moved = $false
+                try { $moved = $scroller.Scroll([System.Windows.Automation.ScrollAmount]::NoAmount, [System.Windows.Automation.ScrollAmount]::LargeIncrement) } catch {}
+                $scrollSteps++
+                Start-Sleep -Milliseconds 350
+                if (-not $moved) { break }
+            }
+        }
+        [void](Find-CloseButtonForProcess ([string]$helperPid) -Log)
+        Write-Report "Page scroll steps to find the process row: $scrollSteps; row 'Close' button found for PID ${helperPid}: $($null -ne $closeBtn)"
         if ($null -ne $closeBtn) {
             [void](Invoke-Element $closeBtn)
             $confirm = $null
