@@ -914,7 +914,7 @@ $optReady = $false
 $scanClicked = $false; $scanDisabledSeen = $false; $scanStatus = $null; $scanSummary = $null; $scanWinPaths = @(); $removableOff = 0
 $cleanupClicked = $false; $cleanupConfirmSeen = $false; $cleanupSummary = $null; $cleanupError = $null; $cleanupHistory = $false
 $helper = $null; $helperPid = $null; $pidShown = $null; $dialogTitle = $null
-$script:d2Gone = $false; $script:d2Status = $null; $script:d2After = 'not reached'
+$script:d2Gone = $false; $script:d2Status = $null; $script:d2After = 'not reached'; $script:d2ManualRefresh = 'not needed'
 try {
     $optReady = Open-Page 'System Optimizer' 'Background applications' 30
     Start-Sleep -Seconds 3
@@ -1049,6 +1049,17 @@ try {
                 }
                 $script:d2After = "helper exited=$exited; powershell row with PID $helperPid still listed=$(Test-ProcessRowListed 'powershell' ([string]$helperPid)); text elements named '$helperPid': $($pidNamed.Count); text elements named 'powershell': $($psNamed.Count); row text at the PID position: $(if ($rowTexts.Count -gt 0) { $rowTexts -join ' / ' } else { '(none on screen)' }); live process with PID $helperPid now: $livePid; screenshot 04e-optimizer-after-close.png"
                 Write-Report ("After close: " + $script:d2After + "; status line text='$($script:d2Status)'")
+                $whyTexts = @($optTexts3 | Where-Object { $_ -match 'closed\.|Reading startup entries|could not|denied access|failed|error' })
+                $histClose = @($optTexts3 | Where-Object { $_ -eq 'Close application' }).Count
+                Write-Report ("After close, status-related texts: " + $(if ($whyTexts.Count -gt 0) { $whyTexts -join ' | ' } else { '(none)' }) + "; history 'Close application' entries: $histClose; text count: $($optTexts3.Count)")
+                Write-Report ('After close, page text: ' + (($optTexts3 | Select-Object -First 120) -join ' | '))
+                if (-not $gone) {
+                    $manualRefresh = Click-Button -Pattern '^Refresh$' -TimeoutSeconds 8
+                    Start-Sleep -Seconds 3
+                    $rowAfterManual = Test-ProcessRowListed 'powershell' ([string]$helperPid)
+                    $script:d2ManualRefresh = "clicked=$manualRefresh; row still listed after manual Refresh=$rowAfterManual"
+                    Write-Report ('Manual Refresh after the failed wait: ' + $script:d2ManualRefresh)
+                }
             } elseif ($null -ne $confirm) {
                 $cancel = Find-ButtonAnywhere '^Cancel$'
                 if ($null -ne $cancel) { [void](Invoke-Element $cancel) }
@@ -1062,7 +1073,7 @@ try {
 $optResult = 'Partial'
 if ($scanClicked -and $scanSummary -and ($removableOff -eq 0 -or $cleanupSummary -or $cleanupError)) { $optResult = 'Pass' }
 Add-Check '7' 'Optimizer scan -> cleanup -> history' $optResult "scan: '$scanStatus' / '$scanSummary' (Windows paths listed with administrator locations off: $($scanWinPaths.Count)); cleanup: clicked=$cleanupClicked confirmDialog=$cleanupConfirmSeen result='$cleanupSummary' error='$cleanupError'; history delete entries shown: $cleanupHistory; scan disabled while running: $scanDisabledSeen"
-$procEvidence = "background list showed helper powershell PID ${helperPid}: $($null -ne $pidShown); close dialog: '$dialogTitle'; removed from list without manual refresh: $($script:d2Gone); status line after close: '$($script:d2Status)'; after close: $($script:d2After)"
+$procEvidence = "background list showed helper powershell PID ${helperPid}: $($null -ne $pidShown); close dialog: '$dialogTitle'; removed from list without manual refresh: $($script:d2Gone); status line after close: '$($script:d2Status)'; after close: $($script:d2After); manual refresh after wait: $($script:d2ManualRefresh)"
 Add-Check '8' 'Processes list and close' $(if ($script:d2Gone) { 'Pass' } else { 'Fail' }) $procEvidence
 Add-Check '15' 'D2 process list refresh' $(if (-not $script:d2Gone -and $null -eq $helperPid) { 'Not verified' } elseif ($script:d2Gone -and $script:d2Status) { 'Pass' } elseif ($script:d2Gone) { 'Partial' } else { 'Fail' }) $procEvidence
 
